@@ -87,6 +87,7 @@ for (let n = 2; n < DAYS; n++) {
   }
   if (dom === 27 || n === DAYS - 1) { if (owed) { await spend(n, "Factory wages and diesel for batches", owed, "Factory wages & batch costs", { charged_to_production: true, department_id: dept.Production }); owed = 0; } if (dom === 27) { await spend(n, "Office and sales salaries", 260_000, "Salaries", { department_id: dept.Administration }); await spend(n, "Electricity bill", 38_000 + int(0, 9) * 1000, "Electricity"); await spend(n, "Internet and phone", 15_000, "Administrative expenses"); } }
   if (dom === 10) { await spend(n, "Instagram and WhatsApp adverts", 35_000, "Marketing", { department_id: dept["Sales & Marketing"] }); await spend(n, "Van fuel", 28_000, "Fuel", { department_id: dept.Logistics }); }
+  if (dom === 1) await boss("money_record", { kind: "transfer", amount: 180_000, account_id: cash["1010"], to_account_id: cash["1000"], date: day(n), description: "Petty cash" });
   if (n === 60) await setPrices(60, 1.06);
 }
 // Unfinished work, so every screen has something to act on

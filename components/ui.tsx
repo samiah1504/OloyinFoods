@@ -23,7 +23,7 @@ export function Card({ title, action, children, className = "", flush }: { title
   return (
     <section className={`card min-w-0 ${className}`}>
       {title && <div className="flex min-h-13 items-center justify-between gap-3 px-4 pt-3 sm:px-5"><h2 className="text-base font-semibold">{title}</h2>{action}</div>}
-      <div className={flush ? "pt-2" : "p-4 sm:p-5"}>{children}</div>
+      <div className={flush ? (title ? "pt-2" : "") : title ? "px-4 pt-2 pb-4 sm:px-5 sm:pb-5" : "p-4 sm:p-5"}>{children}</div>
     </section>
   );
 }
@@ -65,7 +65,7 @@ export function DataTable({ cols, rows, href, empty, foot }: { cols: Col[]; rows
         <thead><tr className="border-y bg-ground/70 text-left text-ink-2">{cols.map((c) => <th key={c.key} scope="col" className={`px-3 py-2.5 font-medium whitespace-nowrap first:pl-5 last:pr-5 ${c.num ? "text-right" : ""}`}>{c.label}</th>)}</tr></thead>
         <tbody>{rows.map((r, i) => {
           const h = href?.(r);
-          return <tr key={r.id ?? i} className={`relative border-b last:border-0 ${h ? "hover:bg-ground/70" : ""}`}>{cols.map((c) => <td key={c.key} className={`px-3 py-3 align-top first:pl-5 last:pr-5 ${c.num ? "num text-right whitespace-nowrap" : ""}`}>{c === title && h ? <Link href={h} className="font-semibold after:absolute after:inset-0">{val(c, r)}</Link> : val(c, r)}</td>)}</tr>;
+          return <tr key={r.id ?? i} className={`relative border-b last:border-0 ${h ? "hover:bg-ground/70" : ""}`}>{cols.map((c) => <td key={c.key} className={`px-3 py-3 align-middle first:pl-5 last:pr-5 ${c.num ? "num text-right whitespace-nowrap" : ""}`}>{c === title && h ? <Link href={h} className="font-semibold after:absolute after:inset-0">{val(c, r)}</Link> : val(c, r)}</td>)}</tr>;
         })}</tbody>
         {foot && <tfoot><tr className="border-t-2 bg-ground/50 font-semibold">{foot.map((f, i) => <td key={i} className={`px-3 py-3 first:pl-5 last:pr-5 ${cols[i]?.num ? "num text-right whitespace-nowrap" : ""}`}>{f}</td>)}</tr></tfoot>}
       </table>
@@ -77,7 +77,7 @@ export function DataTable({ cols, rows, href, empty, foot }: { cols: Col[]; rows
           <div className="min-w-0 font-semibold">{h ? <Link href={h} className="after:absolute after:inset-0">{val(title, r)}</Link> : val(title, r)}</div>
           {side && <div className="num shrink-0 text-right font-semibold">{val(side, r)}</div>}
         </div>
-        <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">{rest.map((c) => <div key={c.key} className="min-w-0"><dt className="sr-only">{c.label}</dt><dd className={`text-ink-2 ${c.num ? "num" : ""}`}>{c.num && <span aria-hidden>{c.label}: </span>}{val(c, r)}</dd></div>)}</dl>
+        <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">{rest.map((c) => <div key={c.key} className={c.key === "act" ? "col-span-2 empty:hidden [&_dd]:mt-1" : "min-w-0"}><dt className="sr-only">{c.label}</dt><dd className={`text-ink-2 ${c.num ? "num" : ""}`}>{c.num && <span aria-hidden>{c.label}: </span>}{c.num ? <span className="whitespace-nowrap">{val(c, r)}</span> : val(c, r)}</dd></div>)}</dl>
       </li>;
     })}{foot && <li className="bg-ground/60 px-4 py-3.5 text-sm font-semibold">{foot.map((f, i) => (f === "" || f === null || f === undefined ? null : <span key={i} className="num flex justify-between gap-3">{cols[i].num && <span className="font-normal text-ink-2">{cols[i].label}</span>}{f}</span>))}</li>}</ul>
   </>;

@@ -1,6 +1,7 @@
 "use client";
 import { Check, ChevronsUpDown, LoaderCircle, Paperclip, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ActionName } from "@/lib/actions";
 import type { Option } from "@/lib/types";
@@ -36,8 +37,8 @@ export function Picker({ id, options, value, onChange, placeholder = "Search…"
 
 export function NumberInput({ value, onChange, money, ...rest }: { value: string; onChange: (v: string) => void; money?: boolean } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
   // Grouped digits make large naira amounts readable while typing
-  const show = value.replace(/^(-?\d+)/, (d) => d.replace(/\B(?=(\d{3})+(?!\d))/g, ","));
-  return <div className="relative">{money && <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-2" aria-hidden>₦</span>}<input {...rest} inputMode="decimal" autoComplete="off" className={`input num ${money ? "pl-7" : ""} ${rest.className ?? ""}`} value={show} onChange={(e) => { const v = e.target.value.replace(/,/g, ""); if (/^\d*\.?\d*$/.test(v)) onChange(v); }} /></div>;
+  const group = (x: string) => x.replace(/^(-?\d+)/, (d) => d.replace(/\B(?=(\d{3})+(?!\d))/g, ",")), show = group(value);
+  return <div className="relative">{money && <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-2" aria-hidden>₦</span>}<input {...rest} placeholder={rest.placeholder && group(rest.placeholder)} inputMode="decimal" autoComplete="off" className={`input num ${money ? "pl-7" : ""} ${rest.className ?? ""}`} value={show} onChange={(e) => { const v = e.target.value.replace(/,/g, ""); if (/^\d*\.?\d*$/.test(v)) onChange(v); }} /></div>;
 }
 
 export function Files({ files, onChange, label = "Receipt or invoice" }: { files: File[]; onChange: (f: File[]) => void; label?: string }) {
@@ -63,7 +64,7 @@ export function ActionForm({ action, fields, fixed = {}, submit, success, danger
   const shown = fields.filter((f) => !f.showIf || f.showIf.in.includes(String(v[f.showIf.field])));
   const go = async (extra: Record<string, unknown> = {}) => {
     const data = Object.fromEntries(shown.filter((f) => f.type !== "files").map((f) => [f.name, f.type === "number" || f.type === "money" ? (v[f.name] === "" ? null : Number(v[f.name])) : v[f.name]]));
-    await run(nest ? { ...fixed, data: { ...(fixed.data as object), ...data } } : { ...fixed, ...data, ...extra }, { success, files, label: label ?? submit, onDone: (d) => { if (to) router.push(to.replace("{id}", String(d.id))); else setV(initial()); setFiles([]); onDone?.(); }, onQueued: () => { setV(initial()); setFiles([]); onDone?.(); } });
+    await run(nest ? { ...fixed, data: { ...(fixed.data as object), ...data } } : { ...fixed, ...data, ...extra }, { success, files, label: label ?? submit, onDone: (d) => { if (to) router.push(to.replace(/\{(\w+)\}/, (_, k) => String(d[k]))); else setV(initial()); setFiles([]); onDone?.(); }, onQueued: () => { setV(initial()); setFiles([]); onDone?.(); } });
   };
   return <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); void go(); }}>
     {shown.map((f) => {
@@ -87,13 +88,15 @@ export function ActionForm({ action, fields, fixed = {}, submit, success, danger
 
 export function Dialog({ open, onClose, title, sub, children, wide }: { open: boolean; onClose: () => void; title: string; sub?: ReactNode; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null), tid = useId();
-  useEffect(() => { const d = ref.current; if (!d) return; if (open && !d.open) d.showModal(); if (!open && d.open) d.close(); }, [open]);
-  return <dialog ref={ref} aria-labelledby={tid} onClose={onClose} onCancel={onClose} onPointerDown={(e) => { if (e.target === ref.current) onClose(); }} className={`m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-visible rounded-t-xl bg-transparent p-0 text-ink backdrop:bg-bean-950/50 sm:m-auto sm:rounded-xl ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"}`}>
-    {open && <div className="max-h-[92dvh] overflow-y-auto rounded-t-xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-xl sm:p-6">
+  useEffect(() => { const d = ref.current; if (open && d && !d.open) d.showModal(); }, [open]);
+  if (!open) return null;
+  // Rendered on the body: a dialog opened from inside a form must not nest one form in another
+  return createPortal(<dialog ref={ref} aria-labelledby={tid} onClose={onClose} onCancel={onClose} onPointerDown={(e) => { if (e.target === ref.current) onClose(); }} className={`m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-visible rounded-t-xl bg-transparent p-0 text-ink backdrop:bg-bean-950/50 sm:m-auto sm:rounded-xl ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"}`}>
+    <div className="max-h-[92dvh] overflow-y-auto rounded-t-xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-xl sm:p-6">
       <div className="mb-4 flex items-start justify-between gap-4"><div><h2 id={tid} className="text-lg font-bold">{title}</h2>{sub && <p className="mt-1 text-sm text-ink-2">{sub}</p>}</div><button type="button" onClick={onClose} aria-label="Close" className="-m-2 p-2 text-ink-2"><X className="size-5" aria-hidden /></button></div>
       {children}
-    </div>}
-  </dialog>;
+    </div>
+  </dialog>, document.body);
 }
 
 /** A button that opens a form. Most day-to-day actions in the app use this. */
@@ -105,7 +108,7 @@ export function ActionButton({ button, title, sub, variant = "btn-plain", icon, 
 /** One tap, no form. */
 export function RunButton({ action, payload, children, success, variant = "btn-plain", to }: { action: ActionName; payload: Record<string, unknown>; children: ReactNode; success?: string; variant?: string; to?: string }) {
   const { run, busy, error } = useAction(action), router = useRouter();
-  return <span className="inline-flex flex-col gap-1"><button type="button" disabled={busy} className={`btn ${variant}`} onClick={() => run(payload, { success, onDone: (d) => { if (to) router.push(to.replace("{id}", String(d.id))); } })}>{busy && <LoaderCircle className="size-4 animate-spin" aria-hidden />}{children}</button>{error && <span role="alert" className="max-w-64 text-sm text-bad">{error.message}</span>}</span>;
+  return <span className="inline-flex flex-col gap-1"><button type="button" disabled={busy} className={`btn ${variant}`} onClick={() => run(payload, { success, onDone: (d) => { if (to) router.push(to.replace(/\{(\w+)\}/, (_, k) => String(d[k]))); } })}>{busy && <LoaderCircle className="size-4 animate-spin" aria-hidden />}{children}</button>{error && <span role="alert" className="max-w-64 text-sm text-bad">{error.message}</span>}</span>;
 }
 
 export type LineDef = { id: string; label: string; sub?: string; value?: string; max?: number; unit?: string; fixed?: Record<string, unknown> };

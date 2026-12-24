@@ -367,3 +367,20 @@ begin
   delete from idempotency_keys where created_at < now() - interval '180 days';
   return jsonb_build_object('overdue', v_over, 'maintenance', v_maint, 'expiring', v_exp, 'depreciation', v_dep, 'reports', v_rep);
 end $$;
+
+-- Once somebody decides a request, the "needs approval" notice stops shouting at everyone else.
+create or replace function app.clear_request_notice() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare v_no text := to_jsonb(new)->>tg_argv[0];
+begin
+  if new.status is distinct from old.status and old.status in ('pending','submitted','clarification') then
+    update public.notifications set read_at = now() where business_id = new.business_id and type in ('pending_approval','new_expense') and read_at is null and title like '%' || v_no || ' needs approval';
+  end if;
+  return null;
+end $$;
+create index notifications_open_requests on public.notifications(business_id) where type in ('pending_approval','new_expense') and read_at is null;
+create trigger clear_notice after update of status on public.purchases for each row execute function app.clear_request_notice('purchase_no');
+create trigger clear_notice after update of status on public.expenses for each row execute function app.clear_request_notice('expense_no');
+create trigger clear_notice after update of status on public.stock_adjustments for each row execute function app.clear_request_notice('adjustment_no');
+create trigger clear_notice after update of status on public.stock_counts for each row execute function app.clear_request_notice('count_no');
+create trigger clear_notice after update of status on public.production_batches for each row execute function app.clear_request_notice('batch_number');

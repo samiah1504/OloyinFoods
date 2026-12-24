@@ -1,7 +1,7 @@
 "use client";
 import { ArrowLeft, CloudOff, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { discard, enqueue, queued, readReference, sync, type Queued } from "@/lib/offline";
+import { discard, enqueue, queued, readReference, saveReference, sync, type Queued } from "@/lib/offline";
 import { dateTime } from "@/lib/format";
 import { ActionForm } from "./forms";
 import { BatchForm, SaleForm, type ItemOpt } from "./line-forms";
@@ -18,7 +18,7 @@ const opt = (r: { id: string; name: string }[]) => r.map((x) => ({ value: x.id, 
 
 export function OfflineDesk() {
   const [ref, setRef] = useState<Ref | null | undefined>(undefined), [list, setList] = useState<Queued[]>([]), [online, setOnline] = useState(true), [form, setForm] = useState(""), [n, setN] = useState(0), [busy, setBusy] = useState(false);
-  const load = useCallback(async () => { const r = (await readReference<Ref>().catch(() => undefined)) ?? null; setRef(r); if (r) document.documentElement.dataset.user = r.userId; setList(r ? (await queued().catch(() => [])).filter((q) => q.userId === r.userId) : []); }, []);
+  const load = useCallback(async () => { let r = (await readReference<Ref>().catch(() => undefined)) ?? null; if (!r && navigator.onLine) { r = await fetch("/api/reference").then((x) => (x.ok ? x.json() : null)).catch(() => null); if (r) await saveReference(r).catch(() => {}); } setRef(r); if (r) document.documentElement.dataset.user = r.userId; setList(r ? (await queued().catch(() => [])).filter((q) => q.userId === r.userId) : []); }, []);
   useEffect(() => {
     const net = () => setOnline(navigator.onLine), q = () => void load();
     net(); q();
