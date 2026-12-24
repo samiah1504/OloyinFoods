@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 const List = ({ rows, base, empty }: { rows: Row[]; base: string; empty: string }) => rows.length ? <ul className="divide-y">{rows.map((r) => <li key={r.id}><Link href={`${base}/${r.id}`} className="flex items-start justify-between gap-3 px-4 py-3 text-sm hover:bg-ground/70 sm:px-5"><span className="min-w-0"><span className="block truncate font-medium">{r.title}</span><span className="text-ink-2">{r.ref}, {date(r.date)}</span></span><span className="flex shrink-0 flex-col items-end gap-1"><span className="num font-medium">{r.amount === null ? "" : money0(r.amount)}</span><Badge s={r.status} /></span></Link></li>)}</ul> : <Empty title={empty} />;
 
+const Recent = ({ title, href, children }: { title: string; href: string; children: ReactNode }) => <Card title={title} flush action={<Link href={href} className="link text-sm">See all</Link>}>{children}</Card>;
 /** Where each naira of sales went. Widths share one scale. */
 function ProfitStrip({ p }: { p: Row }) {
   const net = Number(p.net_revenue), parts: [string, number, string][] = [["Cost of goods sold", Number(p.cogs), "#5e3a27"], ["Running costs", Number(p.operating_expenses) + Number(p.depreciation), "#4a6fd0"], ["Net profit", Math.max(Number(p.net_profit), 0), "#0e7c5b"]];
@@ -28,7 +29,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Search
   if (error) throw new Error(error.message);
   const p = d.pnl as Row | null, inv = d.inventory as Row, pr = d.production as Row, s = d.sales as Row, months = ((d.months ?? []) as Row[]).map((m) => ({ label: new Date(m.month + "T12:00:00Z").toLocaleDateString("en-GB", { month: "short" }), sales: Number(m.net_revenue), costs: Number(m.cogs) + Number(m.operating_expenses) + Number(m.depreciation), profit: Number(m.net_profit), in: Number(m.money_in), out: Number(m.money_out) }));
   const profit = p ? Number(p.net_profit) : 0, quiet = p && !Number(p.net_revenue) && !profit;
-  const Recent = ({ title, href, children }: { title: string; href: string; children: ReactNode }) => <Card title={title} flush action={<Link href={href} className="link text-sm">See all</Link>}>{children}</Card>;
   return <>
     <AutoRefresh /><InstallCard />
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold sm:text-[1.75rem]">Dashboard</h1><RangePicker key={r.key} current={r.key} from={r.from} to={r.to} /></div>

@@ -1,0 +1,15 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { AccessEditor, PasswordReset, StaffForm } from "@/components/admin-forms";
+import { Badge, Card, Empty, Facts, Notice, PageHeader } from "@/components/ui";
+import { date, dateTime } from "@/lib/format";
+import { pick, row, rows } from "@/lib/list";
+import { can, requireMe } from "@/lib/session";
+export const metadata: Metadata = { title: "Staff member" };
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const me = await requireMe("staff.view", "staff.manage"), { id } = await params, s = await row("v_staff", id); if (!s) notFound();
+  const manage = can(me, "staff.manage") && (!s.is_owner || me.is_owner), edit = me.is_owner && s.profile_id && !s.is_owner, [roles, departments, perms, granted, over, activity] = await Promise.all([pick("roles", me.is_owner ? {} : { is_owner: false }), pick("departments", { is_active: true }), rows("permissions", {}, "sort"), s.role_id ? rows("role_permissions", { role_id: s.role_id }) : [], s.profile_id ? rows("user_permission_overrides", { user_id: s.profile_id }) : [], can(me, "audit.view") && s.profile_id ? rows("v_audit", { user_id: s.profile_id }, "id", false, 20) : []]);
+  return <><PageHeader title={s.full_name} badge={<Badge s={s.is_active ? "active" : "inactive"} />} sub={[s.staff_no, s.job_title, s.department].filter(Boolean).join(", ")} back={{ href: "/staff", label: "Staff" }} />{s.is_owner && <Notice tone="info">This is the owner. Owners always have full access.</Notice>}
+    <div className="grid gap-5 lg:grid-cols-[2fr_1fr]"><div className="min-w-0 space-y-5">{manage ? <StaffForm key={`${s.role_id}${s.is_active}`} staff={s} roles={roles} departments={departments} canRole={s.profile_id !== me.id} today={me.today} /> : <Card title="Details"><Facts items={[["Phone", s.phone], ["Email", s.email], ["Hired", date(s.date_hired)], ["Address", s.address], ["Emergency contact", s.emergency_contact]]} /></Card>}{edit && <Card title="Personal access"><p className="mb-4 text-sm text-ink-2">Give or remove single permissions for this person only. Everything else follows their role, {s.role}.</p><AccessEditor userId={s.profile_id} perms={perms as never} role={granted.map((g) => g.permission_code)} overrides={Object.fromEntries(over.map((x) => [x.permission_code, x.allowed ?? x.granted]))} /></Card>}</div>
+      <div className="space-y-5"><Card title="Login"><Facts cols={1} items={[["Email", s.email], ["Role", s.role ?? "No login"], ["Last used", s.last_seen_at ? dateTime(s.last_seen_at) : null]]} />{manage && s.profile_id && s.profile_id !== me.id && <div className="mt-5 border-t pt-4"><PasswordReset staffId={id} /></div>}</Card><Card title="Recent activity">{activity.length ? <ul className="space-y-3 text-sm">{activity.map((x) => <li key={x.id}>{x.summary}<span className="block text-ink-2">{dateTime(x.created_at)}</span></li>)}</ul> : <Empty title="No activity yet" />}</Card></div></div></>;
+}

@@ -79,7 +79,7 @@ export function DataTable({ cols, rows, href, empty, foot }: { cols: Col[]; rows
         </div>
         <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">{rest.map((c) => <div key={c.key} className="min-w-0"><dt className="sr-only">{c.label}</dt><dd className={`text-ink-2 ${c.num ? "num" : ""}`}>{c.num && <span aria-hidden>{c.label}: </span>}{val(c, r)}</dd></div>)}</dl>
       </li>;
-    })}</ul>
+    })}{foot && <li className="bg-ground/60 px-4 py-3.5 text-sm font-semibold">{foot.map((f, i) => (f === "" || f === null || f === undefined ? null : <span key={i} className="num flex justify-between gap-3">{cols[i].num && <span className="font-normal text-ink-2">{cols[i].label}</span>}{f}</span>))}</li>}</ul>
   </>;
 }
 

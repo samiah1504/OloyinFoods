@@ -1,12 +1,13 @@
 "use client";
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { lineTotal, marginOf, markupOf, orderTotal, round2, suggestPrice, toNum } from "@/lib/calc";
+import { customerFields } from "@/lib/customer-fields";
 import { money, pct, qty } from "@/lib/format";
 import type { Option } from "@/lib/types";
 import { useAction } from "@/lib/use-action";
-import { ActionButton, ErrorText, Field, Files, NumberInput, Picker, Submit, type FieldDef } from "./forms";
+import { ActionButton, ErrorText, Field, Files, NumberInput, Picker, Submit } from "./forms";
 
 const uid = () => crypto.randomUUID();
 const n = (v: string) => (v === "" ? null : Number(v));
@@ -87,11 +88,6 @@ export function BatchReport({ batchId, outputs, inputKg, manual }: { batchId: st
 export type Product = Option & { unit: string; available: number; prices: Record<string, number> };
 export type Cust = Option & { category: string };
 const CHANNELS: Option[] = [{ value: "retail", label: "Retail" }, { value: "wholesale", label: "Wholesale" }, { value: "distributor", label: "Distributor" }, { value: "international", label: "International" }];
-export const CUSTOMER_FIELDS: FieldDef[] = [
-  { name: "full_name", label: "Full name", required: true }, { name: "phone", label: "Phone", type: "tel", half: true }, { name: "whatsapp", label: "WhatsApp", type: "tel", half: true }, { name: "email", label: "Email", type: "email", half: true },
-  { name: "category", label: "Customer type", type: "select", required: true, half: true, value: "retail", options: [...CHANNELS, { value: "regular", label: "Regular" }, { value: "new", label: "New" }] },
-  { name: "address", label: "Delivery address" }, { name: "state", label: "State", half: true }, { name: "country", label: "Country", half: true, value: "Nigeria", required: true }, { name: "notes", label: "Notes", type: "textarea" },
-];
 export function SaleForm({ kind, customers, products, stores, today, canDiscount, canAddCustomer, customerId = "", dueDate, onQueued }: { kind: "order" | "invoice" | "quotation"; customers: Cust[]; products: Product[]; stores: Option[]; today: string; canDiscount: boolean; canAddCustomer: boolean; customerId?: string; dueDate?: string; onQueued?: () => void }) {
   const start = customers.find((c) => c.value === customerId), chan = (c?: Cust) => (c && ["wholesale", "distributor", "international"].includes(c.category) ? c.category : "retail");
   const L = useLines(() => ({ k: uid(), item_id: "", quantity: "", unit_price: "", discount: "" }));
@@ -104,7 +100,7 @@ export function SaleForm({ kind, customers, products, stores, today, canDiscount
     void run(kind === "order" ? { ...base, ...ship, order_date: h.date } : kind === "invoice" ? { ...base, ...ship, invoice_date: h.date, due_date: h.second, issue } : { ...base, quote_date: h.date, valid_until: h.second }, { label: "Customer order", success: `${word[0].toUpperCase()}${word.slice(1)} saved.`, refresh: false, onDone: (d) => router.push(`/${kind === "order" ? "orders" : kind === "invoice" ? "invoices" : "quotations"}/${d.id}`), onQueued });
   };
   return <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save(((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement)?.value === "issue"); }}>
-    <Section title="Customer"><div className="grid gap-4 sm:grid-cols-2"><div><Field label="Customer" required>{(id) => <Picker id={id} options={customers} value={h.customer_id} onChange={(v) => setH({ ...h, customer_id: v, channel: chan(customers.find((c) => c.value === v)) })} placeholder="Search by name or phone" />}</Field>{canAddCustomer && <div className="mt-2"><ActionButton button="New customer" icon="plus" variant="btn-quiet px-2" action="master_save" nest fixed={{ entity: "customers" }} submit="Add customer" success="Customer added. Choose them from the list." fields={CUSTOMER_FIELDS} /></div>}</div>
+    <Section title="Customer"><div className="grid gap-4 sm:grid-cols-2"><div><Field label="Customer" required>{(id) => <Picker id={id} options={customers} value={h.customer_id} onChange={(v) => setH({ ...h, customer_id: v, channel: chan(customers.find((c) => c.value === v)) })} placeholder="Search by name or phone" />}</Field>{canAddCustomer && <div className="mt-2"><ActionButton button="New customer" icon="plus" variant="btn-quiet px-2" action="master_save" nest fixed={{ entity: "customers" }} submit="Add customer" success="Customer added. Choose them from the list." fields={customerFields()} /></div>}</div>
       <Sel label="Price list" required blank={null} value={h.channel} onChange={s("channel")} options={CHANNELS} /><Txt label={{ order: "Order date", invoice: "Invoice date", quotation: "Quotation date" }[kind]} type="date" required value={h.date} onChange={s("date")} />{kind !== "order" && <Txt label={kind === "invoice" ? "Due date" : "Valid until"} type="date" value={h.second} onChange={s("second")} />}</div></Section>
     <Section title="Products"><ul className="space-y-4">{L.l.map((x, i) => { const p = products.find((o) => o.value === x.item_id), saved = p?.prices[h.channel], short = p && kind !== "quotation" && p.available >= 0 && toNum(x.quantity) > p.available; return <li key={x.k} className="grid grid-cols-2 gap-3 border-b pb-4 last:border-0 last:pb-0 lg:grid-cols-[minmax(12rem,1fr)_7rem_9rem_9rem_auto] lg:items-end">
       <Field label="Product" required className="col-span-2 lg:col-span-1">{(id) => <Picker id={id} options={products} value={x.item_id} onChange={(v) => L.set(x.k, { item_id: v, unit_price: "" })} placeholder="Search products" />}</Field><Num label={`Quantity${p ? ` (${p.unit})` : ""}`} required value={x.quantity} onChange={(v) => L.set(x.k, { quantity: v })} />

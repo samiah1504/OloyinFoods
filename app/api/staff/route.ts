@@ -20,9 +20,13 @@ export async function POST(request: NextRequest) {
 
   if (mode === "password") {
     if (!password || password.length < 8) return no("The password needs at least 8 characters.");
-    const { data } = await user.from("v_staff").select("profile_id,is_owner,full_name").eq("id", String(payload.id)).maybeSingle();
+    const { data } = await user.from("v_staff").select("profile_id,is_owner,full_name,role_id").eq("id", String(payload.id)).maybeSingle();
     if (!data?.profile_id) return no("This person does not have a login.");
     if (data.is_owner && !me.is_owner) return no("Only the owner can change this password.", 403);
+    if (!me.is_owner) { // otherwise a manager could sign in as someone with more access than their own
+      const [r, o] = await Promise.all([user.from("role_permissions").select("permission_code").eq("role_id", data.role_id), user.from("user_permission_overrides").select("permission_code").eq("user_id", data.profile_id).eq("allowed", true)]);
+      if (r.error || o.error || [...r.data, ...o.data].some((x) => !can(me, x.permission_code))) return no("Only the owner can change this password.", 403);
+    }
     const { error } = await adminDb().auth.admin.updateUserById(data.profile_id, { password });
     if (error) return no(error.message);
     await adminDb().from("audit_logs").insert({ business_id: me.business.id, user_id: me.id, action: "update", entity_type: "staff", entity_id: payload.id, summary: `Password changed for ${data.full_name}` });

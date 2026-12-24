@@ -7,7 +7,7 @@ import { queued, saveReference, sync } from "@/lib/offline";
 import { toast } from "./toast";
 
 export function RegisterSW() {
-  useEffect(() => { if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") navigator.serviceWorker.register("/sw.js").catch(() => {}); }, []);
+  useEffect(() => { if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") navigator.serviceWorker.register(`/sw.js?v=${process.env.NEXT_PUBLIC_BUILD}`).catch(() => {}); }, []);
   return null;
 }
 

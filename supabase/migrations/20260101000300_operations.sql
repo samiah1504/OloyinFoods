@@ -42,6 +42,12 @@ begin
   if v_table = 'items' and v_id is null and d->>'sku' is null then
     d := d || jsonb_build_object('sku', upper(left(regexp_replace(d->>'name','[^a-zA-Z0-9]','','g'),4)) || '-' || lpad((select count(*)+1 from items where business_id = b)::text,4,'0'));
   end if;
+  -- How a category reaches the books is fixed when it is made, so past expenses keep their meaning
+  if v_table = 'expense_categories' then
+    d := d - 'treatment';
+    if v_id is null then d := jsonb_build_object('account_id', app.acc(b,'6900')) || jsonb_strip_nulls(d) || jsonb_build_object('treatment','operating'); end if;
+    if d->>'account_id' is not null and not exists (select 1 from financial_accounts where id = (d->>'account_id')::uuid and business_id = b and report_section = 'opex') then raise exception 'Choose an operating expense account.'; end if;
+  end if;
   select string_agg(quote_ident(x), ','), string_agg(format('%1$I = s.%1$I', x), ',') into v_cols, v_sets from jsonb_object_keys(d) x;
   begin
     if v_id is null then

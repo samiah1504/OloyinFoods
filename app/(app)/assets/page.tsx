@@ -1,0 +1,15 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Filters } from "@/components/filters";
+import { Badge, Card, DataTable, Empty, PageHeader, Pager, Stat, Stats } from "@/components/ui";
+import { date, money, money0, words } from "@/lib/format";
+import { list, pick, rows } from "@/lib/list";
+import { can, requireMe } from "@/lib/session";
+import type { Row, SearchParams } from "@/lib/types";
+export const metadata: Metadata = { title: "Equipment" };
+export default async function Page({ searchParams }: { searchParams: SearchParams }) {
+  const me = await requireMe("assets.view", "assets.manage"), sp = await searchParams, [r, all, cats] = await Promise.all([list("v_assets", sp, { search: ["name", "asset_no", "serial_number", "location", "assigned_to"], filters: ["status", "category_id"], order: "name", asc: true }), rows("v_assets", {}, undefined, true, 1000), pick("asset_categories")]), live = all.filter((a) => a.status !== "disposed"), cost = live.some((a) => a.book_value !== null), due = live.filter((a) => a.next_maintenance && a.next_maintenance <= me.today);
+  return <><PageHeader title="Equipment" actions={can(me, "assets.manage") && <Link href="/assets/new" className="btn btn-primary">Add equipment</Link>} />
+    <Stats><Stat label="In use" value={live.filter((a) => a.status === "active").length} /><Stat label="Broken or in repair" value={live.filter((a) => a.status !== "active").length} tone={live.some((a) => a.status === "broken_down") ? "bad" : undefined} /><Stat label="Service due" value={due.length} />{cost && <Stat label="Value today" value={money0(live.reduce((s, a) => s + Number(a.book_value), 0))} sub={`Bought for ${money0(live.reduce((s, a) => s + Number(a.purchase_price), 0))}`} />}</Stats>
+    <Card flush><Filters search="Search equipment" selects={[{ name: "status", label: "Status", options: ["active", "under_repair", "broken_down", "disposed"].map((v) => ({ value: v, label: words(v) })) }, ...(cats.length ? [{ name: "category_id", label: "Category", options: cats }] : [])]} /><DataTable rows={r.rows} href={(x) => `/assets/${x.id}`} empty={<Empty title="No equipment found">Add your machines, sealers, scales, generators, furniture and vehicles.</Empty>} cols={[{ key: "name", label: "Name", m: "title", cell: (x) => <>{x.name}<span className="block text-xs font-normal text-ink-2">{x.asset_no}</span></> }, { key: "category", label: "Category" }, { key: "status", label: "Status", m: "side", cell: (x) => <Badge s={x.status} label={x.status === "active" ? "In use" : undefined} /> }, { key: "location", label: "Where", cell: (x) => [x.warehouse, x.location].filter(Boolean).join(", ") || "–" }, { key: "assigned_to", label: "Assigned to" }, { key: "next_maintenance", label: "Next service", cell: (x) => <span className={x.next_maintenance && x.next_maintenance <= me.today && x.status !== "disposed" ? "font-medium text-bad" : ""}>{date(x.next_maintenance)}</span> }, ...(cost ? [{ key: "book_value", label: "Value today", num: true, cell: (x: Row) => money(x.book_value) }] : [])]} /><Pager {...r} sp={sp} /></Card></>;
+}
