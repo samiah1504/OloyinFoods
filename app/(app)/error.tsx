@@ -1,0 +1,2 @@
+"use client";
+export default function ErrorPage({ reset }: { error: Error; reset: () => void }) { return <div className="card mx-auto mt-12 max-w-md p-8 text-center"><h1 className="text-lg font-bold">This page could not be loaded</h1><p className="mt-2 text-sm text-ink-2">Your records are safe. Check your internet connection and try again.</p><button className="btn btn-primary mt-5" onClick={() => { reset(); location.reload(); }}>Try again</button></div>; }

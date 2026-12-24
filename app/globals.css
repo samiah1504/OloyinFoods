@@ -1,26 +1,51 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --font-sans: var(--font-public), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-public), ui-sans-serif, sans-serif;
+  /* Oloyin is the honey bean: brown skin, honey sweetness */
+  --color-bean-950: #20120b;
+  --color-bean-900: #2f1b11;
+  --color-bean-800: #45291b;
+  --color-bean-700: #5e3a27;
+  --color-bean-300: #cdb4a5;
+  --color-honey-600: #8f5f00;
+  --color-honey-500: #dd9a0c;
+  --color-honey-400: #f5b42a;
+  --color-honey-100: #fdf0cf;
+  --color-ground: #f5f5f3;
+  --color-line: #e2e1dc;
+  --color-ink: #1f1b18;
+  --color-ink-2: #5d5751;
+  --color-good: #0b6b4d;
+  --color-good-bg: #e2f3ec;
+  --color-bad: #a32638;
+  --color-bad-bg: #fbe8ea;
+  --color-info: #3457b1;
+  --color-info-bg: #e8edfb;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@layer base {
+  * { border-color: var(--color-line); }
+  html { -webkit-tap-highlight-color: transparent; }
+  body { background: var(--color-ground); color: var(--color-ink); font-family: var(--font-sans); }
+  h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
+  button:not(:disabled), [role="button"], summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-honey-600); outline-offset: 2px; }
+  ::selection { background: var(--color-honey-100); }
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@layer components {
+  .input { @apply block h-11 w-full min-w-0 rounded-md border border-[#918a83] bg-white px-3 text-base text-ink placeholder:text-[#77706a] disabled:bg-ground sm:text-sm; }
+  textarea.input { @apply h-auto min-h-20 py-2.5; }
+  .input:focus { @apply border-honey-600 outline-2 outline-offset-0 outline-honey-600/40; }
+  .btn { @apply inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55 sm:h-10; }
+  .btn-primary { @apply bg-honey-400 text-bean-950 hover:bg-honey-500; }
+  .btn-plain { @apply border border-[#c9c6bf] bg-white text-ink hover:bg-ground; }
+  .btn-danger { @apply bg-bad text-white hover:brightness-90; }
+  .btn-quiet { @apply text-ink-2 hover:bg-black/5 hover:text-ink; }
+  .card { @apply rounded-lg border bg-white; }
+  .link { @apply font-medium text-honey-600 underline decoration-honey-500/50 underline-offset-3 hover:decoration-honey-600; }
+  .num { font-variant-numeric: tabular-nums; }
 }
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+@media print { aside, nav, header.app, .no-print { display: none !important; } body { background: white; } }
