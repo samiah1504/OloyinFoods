@@ -1,0 +1,71 @@
+# Architecture
+
+## One rule: the database decides
+
+```
+Browser ──reads──> Supabase (row level security, views that hide costs)
+   └──writes─> /api/rpc ──> input check (lib/actions.ts) ──> one Postgres function = one transaction
+```
+
+- Browser users have **read** access only. No role, including the owner, can insert, update or delete a row directly.
+- Every change is a Postgres function `name(p jsonb, p_key uuid)`. It checks permission, validates, changes stock and accounts together, writes the audit log, and stores its result under `p_key`. The same key sent twice returns the first result, so double taps, retries and offline sync cannot duplicate anything.
+- The secret key is used in three places only: first-run set-up, creating logins or setting passwords, and the daily job.
+
+## Migrations
+
+| File | Contents |
+|---|---|
+| `…100_schema` | Tables, constraints, indexes, append-only guards |
+| `…200_engine` | Stock ledger, double-entry posting, numbering, audit, notifications |
+| `…300_operations` | Items, purchasing, stock, production, equipment, expenses |
+| `…400_commercial` | Pricing, orders, dispatch, invoices, payments, returns, quotations |
+| `…500_reports` | Dashboard, reports, settings, staff, daily job |
+| `…600_access` | Permissions, row level security, views, file storage rules, grants |
+
+## Two ledgers
+
+`inventory_movements` and `financial_transactions` / `financial_entries` are append-only, enforced by triggers that also stop the service key. Balances are derived from them. Corrections are reversing entries.
+
+- Raw materials and packaging: moving average cost per store.
+- Finished goods: actual cost per production lot; the earliest expiry leaves first.
+- Batch cost = materials + packaging + labour, fuel and other costs, shared between outputs by weight produced or by chosen percentages. Rounding differences go to the last output.
+- Historic batch costs and prices are rows of their own and are never updated. A new price ends the old one.
+
+### When money is recognised
+
+| Event | Entry |
+|---|---|
+| Goods received | Stock / Supplier payable |
+| Materials issued, batch approved | Work in progress, then Finished goods |
+| Batch labour and fuel | Work in progress / Batch costs payable |
+| Invoice issued before dispatch | Customers owe / Goods owed to customers |
+| Dispatch | Sale and cost of goods sold, together |
+| Expense approved | Expense / Expenses payable |
+| Payment | Bank or cash |
+
+Expense categories carry a treatment. *Operating* reaches profit. *Production* settles costs already in a batch. *Purchase* settles a supplier. This is what stops one cost being counted twice.
+
+## Automation
+
+| When | What happens |
+|---|---|
+| Delivery received | Stock, average cost and supplier balance |
+| Batch report approved | Finished lot, cost record, loss and cost-rise warnings |
+| Order confirmed / dispatched / returned | Reserve / deduct and post sale / restock and credit |
+| Stock falls to its warning level | Notice to people who see stock |
+| Request decided | "Needs approval" notices clear for everyone |
+| Daily job | Overdue invoices, maintenance, expiry, depreciation, monthly report |
+
+## Permissions
+
+`permissions` lists the codes, `role_permissions` maps them to roles, `user_permission_overrides` holds personal exceptions. `app.guard()` enforces them on writes, policies and `v_*` views on reads. Views return empty cost columns to anyone without `costs.view`. Pages check too, but only to avoid showing useless screens.
+
+Tables with `business_id` are isolated per business. The app is used by one business; the isolation is defence in depth and lets tests run side by side.
+
+## Offline
+
+`public/sw.js` caches the app shell and never business data. Short lists (names, no costs or balances) and unsent entries are in IndexedDB, tied to the user. Only the four actions in `OFFLINE_ACTIONS` can wait on a phone.
+
+## Reports
+
+`lib/reports.ts` defines each report once. The screen, PDF and Excel file are built from that same object, so they cannot disagree.

@@ -22,12 +22,18 @@ export async function list(view: string, sp: SP, o: { search?: string[]; filters
 }
 
 export async function rows(view: string, where: Row = {}, order?: string, asc = true, limit = 500): Promise<Row[]> {
-  let q = (await db()).from(view).select("*");
-  for (const [k, v] of Object.entries(where)) q = v === null ? q.is(k, null) : Array.isArray(v) ? q.in(k, v) : q.eq(k, v);
-  if (order) q = q.order(order, { ascending: asc });
-  const { data, error } = await q.limit(limit);
-  if (error) throw new Error(error.message);
-  return data as Row[];
+  const supabase = await db(), out: Row[] = [];
+  for (let at = 0; at < limit; at += 1000) { // the API returns at most 1,000 rows a time
+    let q = supabase.from(view).select("*");
+    for (const [k, v] of Object.entries(where)) q = v === null ? q.is(k, null) : Array.isArray(v) ? q.in(k, v) : q.eq(k, v);
+    if (order) q = q.order(order, { ascending: asc });
+    if (limit > 1000) q = q.order("id");
+    const { data, error } = await q.range(at, Math.min(at + 1000, limit) - 1);
+    if (error) throw new Error(error.message);
+    out.push(...(data as Row[]));
+    if (data.length < 1000) break;
+  }
+  return out;
 }
 export async function row(view: string, id: string): Promise<Row | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;

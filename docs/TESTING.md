@@ -1,0 +1,48 @@
+# Testing report
+
+Run on 24 December 2026 against a production build and a local Supabase (Postgres 17, Auth, Storage).
+
+| Check | Result |
+|---|---|
+| Database workflow, security and integrity tests, and unit tests (`npm test`) | 54 of 54 passed |
+| Browser tests (`npm run test:e2e`) | 23 of 23 passed |
+| Page crawl: owner and all 8 demo staff roles, desktop or phone width | About 60 to 95 pages per role. No errors, broken pages or sideways scrolling |
+| Types, lint, production build | Clean |
+| Known vulnerabilities (`npm audit`) | 0 |
+| Books after four months of demo trading | Debits equal credits; stock value equals the stock accounts; no negative stock |
+
+## What the tests cover
+
+**Your worked example, through the real screens.** 100 kg of beans for ₦100,000 becomes 75 packs at ₦1,600 each. A 25% markup gives ₦2,000. Selling 10 shows ₦20,000 of sales and ₦4,000 profit on the dashboard and the profit report.
+
+**Stock and money.** Transport shared into cost, part deliveries, unit conversion, several products from one batch, separate batch costs, oldest expiry sold first, reversals, returns, deposits, overpayments, transfers, counts, depreciation, closed months. After each sequence the tests compare the accounts with stock, invoices, purchases and expenses.
+
+**No duplicates.** The same request sent twice, including at the same moment, acts once. Simultaneous withdrawals cannot take stock below zero.
+
+**Access.** Signed-out visitors get nothing and cannot register. Staff cannot open pages, reports, exports or costs outside their role, or raise their own access. Nobody can write to tables directly, and ledgers cannot be edited even with the service key. Blocking a person takes effect at once. Files open only for people allowed to see them.
+
+**App.** First-run set-up, sign-in, password reset by email, staff creation, approvals between two people, uploads, logo, PDF and Excel files, and work recorded offline and sent once.
+
+## Problems found by testing and fixed
+
+- The sign-in check blocked the first-run set-up request, so the owner account could not be created.
+- Adding a supplier or customer from inside another form did not save.
+- "Needs approval" notices stayed unread after the request was decided.
+- The monthly report notice did not open that month.
+- Pick lists stopped at 1,000 records.
+
+## Not tested
+
+- A real Supabase or Vercel project. Work through the checklist in [DEPLOYMENT.md](DEPLOYMENT.md) after deploying.
+- Real phones, iPhone Safari and Firefox. Tests used Chromium, with phone screen sizes.
+- Delivery through a real email provider. Reset emails were tested with a local mail catcher.
+- The phone share sheet and WhatsApp hand-off. The buttons use standard browser features that automated tests cannot complete.
+- Many people using it at the same time, or years of data.
+
+## Known limits
+
+- No VAT or other tax calculation. Ask your accountant whether you must charge VAT before relying on these invoices.
+- The books are in naira. Quotations and invoices can also show an approximate foreign total.
+- Unpaid invoices and supplier debts from before you start cannot be imported.
+- Notifications appear inside the app only.
+- Offline work covers four tasks: expenses, damaged stock, starting a batch and taking an order.

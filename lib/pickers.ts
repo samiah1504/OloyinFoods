@@ -5,14 +5,14 @@ import { options, rows } from "./list";
 import type { Row } from "./types";
 
 export async function itemOptions(filter?: (r: Row) => boolean): Promise<ItemOpt[]> {
-  const r = await rows("v_stock", { is_active: true }, "name", true, 1000);
+  const r = await rows("v_stock", { is_active: true }, "name", true, 5000);
   return r.filter(filter ?? (() => true)).map((i) => ({ value: i.id, label: i.name, hint: `${qty(i.available, i.unit)} available`, type: i.item_type, unit_id: i.unit_id, unit: i.unit, available: Number(i.available) }));
 }
 export async function productOptions(): Promise<Product[]> {
-  const [stock, price] = await Promise.all([rows("v_stock", { is_active: true, item_type: "finished_good" }, "name", true, 1000), rows("v_product_costs", {}, undefined, true, 1000)]);
+  const [stock, price] = await Promise.all([rows("v_stock", { is_active: true, item_type: "finished_good" }, "name", true, 5000), rows("v_product_costs", {}, undefined, true, 5000)]);
   const p = new Map(price.map((x) => [x.id, x.prices ?? {}]));
   return stock.map((i) => ({ value: i.id, label: i.name, hint: `${qty(i.available, i.unit)} available`, unit: i.unit, available: Number(i.available), prices: p.get(i.id) ?? {} }));
 }
 /** Default store first, so forms open with the right one chosen. */
 export async function storeOptions() { return options((await rows("warehouses", { is_active: true }, "name")).sort((a, b) => Number(b.is_default) - Number(a.is_default))); }
-export async function customerOptions() { return (await rows("v_customers", { is_active: true }, "full_name", true, 1000)).map((c) => ({ value: c.id as string, label: c.full_name as string, hint: (c.phone ?? "") as string, category: c.category as string })); }
+export async function customerOptions() { return (await rows("v_customers", { is_active: true }, "full_name", true, 10000)).map((c) => ({ value: c.id as string, label: c.full_name as string, hint: (c.phone ?? "") as string, category: c.category as string })); }

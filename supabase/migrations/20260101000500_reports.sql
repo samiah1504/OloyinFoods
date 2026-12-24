@@ -360,7 +360,7 @@ begin
     v_dep := v_dep + app.depreciate_assets(b.id, m);
     if exists (select 1 from financial_transactions where business_id = b.id and txn_date < (m + interval '1 month')) and not exists (select 1 from reporting_periods where business_id = b.id and period_start = m) then
       insert into reporting_periods(business_id, period_start, snapshot, generated_at) values (b.id, m, app.snapshot(b.id,m), now());
-      perform app.notify(b.id,'reports.financial','monthly_report','Your ' || to_char(m,'FMMonth YYYY') || ' report is ready', 'See profit, cash, stock and sales for the month.', '/reports?month=' || to_char(m,'YYYY-MM'), 'month:' || m); v_rep := v_rep + 1;
+      perform app.notify(b.id,'reports.financial','monthly_report','Your ' || to_char(m,'FMMonth YYYY') || ' report is ready', 'See profit, cash, stock and sales for the month.', '/reports/pnl?range=custom&from=' || m || '&to=' || (m + interval '1 month - 1 day')::date, 'month:' || m); v_rep := v_rep + 1;
     end if;
     delete from notifications where business_id = b.id and read_at < now() - interval '90 days';
   end loop;

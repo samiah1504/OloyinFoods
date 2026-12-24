@@ -6,9 +6,9 @@ export async function GET() {
   const me = await getMe();
   if (!me) return NextResponse.json({ error: "Signed out" }, { status: 401 });
   const [items, stores, cats, units, depts, customers, prices, recipes, parts] = await Promise.all([
-    rows("v_stock", { is_active: true }, "name", true, 1000), rows("warehouses", { is_active: true }, "name"), rows("expense_categories", { is_active: true }, "sort"), rows("units", { is_active: true }, "name"), rows("departments", { is_active: true }, "name"),
-    can(me, "sales.manage") ? rows("v_customers", { is_active: true }, "full_name", true, 1000) : [], can(me, "sales.manage") ? rows("v_product_costs") : [],
-    can(me, "production.manage") ? rows("recipes") : [], can(me, "production.manage") ? rows("recipe_items", {}, undefined, true, 2000) : [],
+    rows("v_stock", { is_active: true }, "name", true, 5000), rows("warehouses", { is_active: true }, "name"), rows("expense_categories", { is_active: true }, "sort"), rows("units", { is_active: true }, "name"), rows("departments", { is_active: true }, "name"),
+    can(me, "sales.manage") ? rows("v_customers", { is_active: true }, "full_name", true, 10000) : [], can(me, "sales.manage") ? rows("v_product_costs", {}, undefined, true, 5000) : [],
+    can(me, "production.manage") ? rows("recipes") : [], can(me, "production.manage") ? rows("recipe_items", {}, undefined, true, 10000) : [],
   ]);
   return NextResponse.json({
     userId: me.id, name: me.full_name, permissions: me.permissions, savedAt: Date.now(),
