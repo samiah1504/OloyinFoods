@@ -5,7 +5,9 @@ You need a Supabase account, a Vercel account and this repository on GitHub. All
 ## 1. Database (Supabase)
 
 1. Create a project. Pick the region closest to Nigeria that is offered (usually London or Frankfurt) and keep the database password safe.
-2. On your computer, in this repository:
+2. **Without a computer set up for coding:** open [`supabase/all-in-one.sql`](../supabase/all-in-one.sql), copy all of it, paste it into Supabase > SQL Editor and press Run once. It ends with "Oloyin Foods database is ready". Then go to step 3.
+
+   **Or with the command line,** in this repository:
    ```bash
    npx supabase login
    npx supabase link --project-ref YOUR-PROJECT-REF
