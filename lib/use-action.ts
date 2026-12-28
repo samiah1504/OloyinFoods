@@ -5,7 +5,7 @@ import { OFFLINE_ACTIONS, type ActionName } from "./actions";
 import { enqueue, send, type Result } from "./offline";
 import { toast } from "@/components/toast";
 
-type Opts = { success?: string; label?: string; files?: File[]; refresh?: boolean; onDone?: (data: Record<string, unknown>) => void; onQueued?: () => void };
+type Opts = { success?: string; label?: string; files?: File[]; refresh?: boolean; /** awaited, so the button stays busy until any follow-up is saved */ onDone?: (data: Record<string, unknown>) => void | Promise<void>; onQueued?: () => void };
 
 /**
  * One request key per form fill. Double taps and retries reuse it, so the
@@ -26,7 +26,7 @@ export function useAction(action: ActionName) {
     const key = last.current.key;
     try {
       const r = await send(action, payload, key, o.files);
-      if (r.ok) { last.current = null; if (o.success) toast(o.success); o.onDone?.(r.data); if (o.refresh !== false) start(() => router.refresh()); }
+      if (r.ok) { last.current = null; if (o.success) toast(o.success); await o.onDone?.(r.data); if (o.refresh !== false) start(() => router.refresh()); }
       else { setError({ message: r.error, code: r.code }); if (r.code === "signed_out") router.push("/login"); }
       return r;
     } catch {

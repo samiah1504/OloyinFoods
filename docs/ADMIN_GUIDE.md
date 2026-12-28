@@ -9,11 +9,11 @@ Do these in order. Everything is under **Settings** and the module pages.
 3. **Settings > Document numbers.** Set prefixes and next numbers before the first invoice.
 4. **Settings > Stores, units and categories.** Add your real stores. Rename the main one.
 5. **Raw materials, Packaging, Finished products.** Add each item with its unit and a "warn me below" level. For bags, open the item and add "1 bag = 50 kg".
-6. **Opening stock.** On each item choose Record a stock change > Opening stock, with quantity and cost per unit.
+6. **Opening stock.** Type the quantity you have and its price while adding the item. For an item already added with no stock yet, use Edit, or choose Record a stock change > Opening stock, with quantity and cost per unit.
 7. **Equipment.** Add machines you already own, choosing "We already owned it", with any value already lost to wear.
 8. **Accounts.** Record owner's money in, matching what is in each bank and cash account today.
 9. **Production > Recipes.** What one unit of each product uses. New batches fill themselves in from this.
-10. **Costs & prices.** Set retail, wholesale, distributor and international prices.
+10. **Selling prices.** Type them while adding the product, or later with Edit. Costs & prices can work out a price from the cost.
 11. **Staff.** Add people, give each a login and a role.
 
 Unpaid invoices and supplier debts from before you started cannot be imported as a list. Keep them outside the app until they are settled, or ask your accountant how to record them as one opening entry.

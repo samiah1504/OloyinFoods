@@ -2,7 +2,7 @@
 import { Check, ChevronsUpDown, LoaderCircle, Paperclip, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ActionName } from "@/lib/actions";
 import type { Option } from "@/lib/types";
 import { useAction } from "@/lib/use-action";
@@ -50,33 +50,36 @@ export function Files({ files, onChange, label = "Receipt or invoice" }: { files
 export type FieldDef = {
   name: string; label: string; type?: "text" | "number" | "money" | "date" | "select" | "search" | "textarea" | "check" | "email" | "tel" | "files"; options?: Option[];
   required?: boolean; value?: string | number | boolean | null; hint?: string; half?: boolean; max?: number; showIf?: { field: string; in: string[] }; placeholder?: string;
+  /** starts a titled group */ heading?: string; note?: string; /** not part of the record itself: left out of the request and handed to `after` */ extra?: boolean;
 };
+export type Values = Record<string, string | boolean>;
 export type FormProps = {
   action: ActionName; fields: FieldDef[]; fixed?: Record<string, unknown>; submit: string; success?: string; danger?: boolean;
   /** go here afterwards; {id} is replaced with the new record */ to?: string; /** nest the fields under "data" for master records */ nest?: boolean; label?: string;
 };
 
-export function ActionForm({ action, fields, fixed = {}, submit, success, danger, to, nest, label, onDone, onCancel }: FormProps & { onDone?: () => void; onCancel?: () => void }) {
+export function ActionForm({ action, fields, fixed = {}, submit, success, danger, to, nest, label, onDone, onCancel, check, after }: FormProps & { onDone?: () => void; onCancel?: () => void; check?: (v: Values) => string | null; after?: (saved: Record<string, unknown>, v: Values) => Promise<void> }) {
   const initial = () => Object.fromEntries(fields.map((f) => [f.name, f.type === "check" ? Boolean(f.value) : f.value === null || f.value === undefined ? "" : String(f.value)])) as Record<string, string | boolean>;
   const [v, setV] = useState(initial), [files, setFiles] = useState<File[]>([]);
-  const { run, busy, error } = useAction(action), router = useRouter();
+  const { run, busy, error: failed } = useAction(action), router = useRouter(), [wrong, setWrong] = useState<string | null>(null), error = wrong ? { message: wrong, code: "" } : failed;
   const set = (k: string, x: string | boolean) => setV((s) => ({ ...s, [k]: x }));
   const shown = fields.filter((f) => !f.showIf || f.showIf.in.includes(String(v[f.showIf.field])));
   const go = async (extra: Record<string, unknown> = {}) => {
-    const data = Object.fromEntries(shown.filter((f) => f.type !== "files").map((f) => [f.name, f.type === "number" || f.type === "money" ? (v[f.name] === "" ? null : Number(v[f.name])) : v[f.name]]));
-    await run(nest ? { ...fixed, data: { ...(fixed.data as object), ...data } } : { ...fixed, ...data, ...extra }, { success, files, label: label ?? submit, onDone: (d) => { if (to) router.push(to.replace(/\{(\w+)\}/, (_, k) => String(d[k]))); else setV(initial()); setFiles([]); onDone?.(); }, onQueued: () => { setV(initial()); setFiles([]); onDone?.(); } });
+    const bad = check?.(v) ?? null; setWrong(bad); if (bad) return;
+    const data = Object.fromEntries(shown.filter((f) => f.type !== "files" && !f.extra).map((f) => [f.name, f.type === "number" || f.type === "money" ? (v[f.name] === "" ? null : Number(v[f.name])) : v[f.name]]));
+    await run(nest ? { ...fixed, data: { ...(fixed.data as object), ...data } } : { ...fixed, ...data, ...extra }, { success, files, label: label ?? submit, onDone: async (d) => { await after?.(d, v); if (to) router.push(to.replace(/\{(\w+)\}/, (_, k) => String(d[k]))); else setV(initial()); setFiles([]); onDone?.(); }, onQueued: () => { setV(initial()); setFiles([]); onDone?.(); } });
   };
   return <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); void go(); }}>
     {shown.map((f) => {
       const wide = f.half ? "" : "sm:col-span-2", s = String(v[f.name] ?? "");
       if (f.type === "check") return <label key={f.name} className={`flex min-h-11 items-start gap-3 text-sm ${wide}`}><input type="checkbox" className="mt-0.5 size-5 accent-mango-600" checked={Boolean(v[f.name])} onChange={(e) => set(f.name, e.target.checked)} /><span><span className="font-medium">{f.label}</span>{f.hint && <span className="block text-ink-2">{f.hint}</span>}</span></label>;
       if (f.type === "files") return <div key={f.name} className={wide}><Files files={files} onChange={setFiles} label={f.label} /></div>;
-      return <Field key={f.name} label={f.label} hint={f.hint} required={f.required} className={wide}>{(id) =>
+      return <Fragment key={f.name}>{f.heading && <div className="border-t pt-4 sm:col-span-2"><h3 className="font-semibold">{f.heading}</h3>{f.note && <p className="mt-0.5 text-sm text-ink-2">{f.note}</p>}</div>}<Field label={f.label} hint={f.hint} required={f.required} className={wide}>{(id) =>
         f.type === "select" ? <select id={id} className="input" required={f.required} value={s} onChange={(e) => set(f.name, e.target.value)}><option value="">{f.placeholder ?? "Choose…"}</option>{f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
         : f.type === "search" ? <Picker id={id} options={f.options ?? []} value={s} onChange={(x) => set(f.name, x)} />
         : f.type === "textarea" ? <textarea id={id} className="input" required={f.required} rows={3} value={s} placeholder={f.placeholder} onChange={(e) => set(f.name, e.target.value)} />
         : f.type === "number" || f.type === "money" ? <><NumberInput id={id} money={f.type === "money"} required={f.required} value={s} placeholder={f.placeholder} onChange={(x) => set(f.name, x)} />{f.max !== undefined && s !== String(f.max) && <button type="button" className="link mt-1 text-sm" onClick={() => set(f.name, String(f.max))}>Use full amount</button>}</>
-        : <input id={id} className="input" type={f.type ?? "text"} required={f.required} value={s} placeholder={f.placeholder} onChange={(e) => set(f.name, e.target.value)} />}</Field>;
+        : <input id={id} className="input" type={f.type ?? "text"} required={f.required} value={s} placeholder={f.placeholder} onChange={(e) => set(f.name, e.target.value)} />}</Field></Fragment>;
     })}
     <div className="space-y-3 sm:col-span-2">
       <ErrorText>{error?.message}</ErrorText>
