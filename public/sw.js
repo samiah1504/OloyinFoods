@@ -1,7 +1,7 @@
 // Oloyin Foods service worker. Business data is never cached here: only the app
 // shell, so a shared phone cannot show one person's records to another.
 const CACHE = "oloyin-" + (new URL(location.href).searchParams.get("v") || "1");
-const SHELL = ["/offline", "/icons/icon.svg", "/icons/icon-192.png", "/manifest.webmanifest"];
+const SHELL = ["/offline", "/icons/icon.svg", "/icons/icon-192.png", "/icons/logo.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {

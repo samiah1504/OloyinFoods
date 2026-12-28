@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { NextResponse, type NextRequest } from "next/server";
 import { row, rows } from "@/lib/list";
 import { saleDoc } from "@/lib/pdf";
@@ -15,6 +17,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const by = Object.fromEntries(stock.map((x) => [x.id, x])), items = kind === "invoice" ? raw : raw.map((i) => ({ ...i, description: by[i.item_id]?.name ?? "Product", unit_code: by[i.item_id]?.unit }));
   let logo; // a missing logo must never stop an invoice from being sent
   if (biz.logo_path) { const { data } = await (await db()).storage.from("documents").download(biz.logo_path); if (data) logo = { data: Buffer.from(await data.arrayBuffer()), format: (biz.logo_path.endsWith(".png") ? "png" : "jpg") as "png" | "jpg" }; }
+  // The brand logo prints until another one is uploaded in Settings
+  if (!logo) { const data = await readFile(join(process.cwd(), "assets/logo.png")).catch(() => null); if (data) logo = { data, format: "png" as const }; }
   let pdf;
   try { pdf = await saleDoc({ kind, biz, doc, items, logo }); } catch (e) { if (!logo) throw e; console.error("logo could not be drawn", e); pdf = await saleDoc({ kind, biz, doc, items }); }
   const name = (kind === "invoice" ? doc.invoice_no : doc.quotation_no).replace(/[^\w.-]/g, "_");

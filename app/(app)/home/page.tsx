@@ -23,8 +23,8 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   return <>
     <InstallCard />{sp.denied && <Notice tone="bad">You do not have access to that page. Ask the owner if you need it.</Notice>}
     <h1 className="text-2xl font-bold">Hello, {me.full_name.split(" ")[0]}</h1><p className="mt-1 mb-5 text-ink-2">What are you doing now?</p>
-    <div className="mb-6 grid gap-3 sm:grid-cols-2">{start.map((s) => <Link key={s.href} href={s.href} className="flex min-h-20 items-center gap-4 rounded-xl bg-honey-400 px-5 font-display text-lg font-semibold text-bean-950 hover:bg-honey-500"><Icon name={s.icon} className="size-7" />{s.label}</Link>)}</div>
+    <div className="mb-6 grid gap-3 sm:grid-cols-2">{start.map((s) => <Link key={s.href} href={s.href} className="flex min-h-20 items-center gap-4 rounded-xl bg-mango-400 px-5 font-display text-lg font-semibold text-leaf-950 hover:bg-mango-500"><Icon name={s.icon} className="size-7" />{s.label}</Link>)}</div>
     {work.length > 0 && <Card title="Waiting for you" flush className="mb-6"><ul className="divide-y border-t">{work.map((w) => <li key={w.id}><Link href={w.href} className="flex min-h-16 items-center justify-between gap-3 px-4 py-3 hover:bg-ground/70 sm:px-5"><span className="min-w-0"><span className="block truncate font-medium">{w.t}</span><span className="block truncate text-sm text-ink-2">{w.s}</span></span><Badge s={w.b} label={w.b === "approved" ? "To receive" : w.b === "draft" ? "Issue materials" : undefined} /></Link></li>)}</ul></Card>}
-    <div className="grid gap-x-6 sm:grid-cols-2">{more.map((i) => <Link key={i.href} href={i.href} className="flex min-h-14 items-center gap-4 border-b font-medium hover:text-honey-600"><Icon name={i.icon} className="size-5.5 text-bean-700" />{i.task}</Link>)}</div>
+    <div className="grid gap-x-6 sm:grid-cols-2">{more.map((i) => <Link key={i.href} href={i.href} className="flex min-h-14 items-center gap-4 border-b font-medium hover:text-mango-600"><Icon name={i.icon} className="size-5.5 text-leaf-700" />{i.task}</Link>)}</div>
   </>;
 }

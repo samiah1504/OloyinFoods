@@ -19,8 +19,8 @@ export function Toaster() {
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-24 z-[70] mx-auto flex max-w-sm flex-col gap-2 lg:bottom-6 lg:left-auto lg:right-6">
       {list.map((t) => (
-        <div key={t.id} className="flex items-start gap-3 rounded-lg bg-bean-900 px-4 py-3 text-sm text-white shadow-lg">
-          {t.bad ? <TriangleAlert className="mt-0.5 size-4 shrink-0 text-honey-400" aria-hidden /> : <CircleCheck className="mt-0.5 size-4 shrink-0 text-honey-400" aria-hidden />}
+        <div key={t.id} className="flex items-start gap-3 rounded-lg bg-leaf-900 px-4 py-3 text-sm text-white shadow-lg">
+          {t.bad ? <TriangleAlert className="mt-0.5 size-4 shrink-0 text-mango-400" aria-hidden /> : <CircleCheck className="mt-0.5 size-4 shrink-0 text-mango-400" aria-hidden />}
           <span>{t.text}</span>
         </div>
       ))}

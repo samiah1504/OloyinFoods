@@ -34,14 +34,14 @@ export function Stat({ label, value, sub, tone, href }: { label: string; value: 
     <div className={`num mt-1 text-xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-2xl ${tone === "bad" ? "text-bad" : tone === "good" ? "text-good" : ""}`}>{value}</div>
     {sub && <div className="mt-1 text-sm text-ink-2">{sub}</div>}
   </>;
-  return href ? <Link href={href} className="card block p-4 transition-colors hover:border-honey-500">{body}</Link> : <div className="card p-4">{body}</div>;
+  return href ? <Link href={href} className="card block p-4 transition-colors hover:border-mango-500">{body}</Link> : <div className="card p-4">{body}</div>;
 }
 export const Stats = ({ children }: { children: ReactNode }) => <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>;
 
 const TONE: Record<string, string> = {};
 for (const s of ["approved", "received", "paid", "delivered", "active", "ok", "completed", "accepted", "converted", "good", "new_condition"]) TONE[s] = "bg-good-bg text-good";
 for (const s of ["rejected", "cancelled", "overdue", "out", "broken_down", "reversed", "expired", "faulty", "poor", "disposed", "inactive", "unpaid"]) TONE[s] = "bg-bad-bg text-bad";
-for (const s of ["pending", "clarification", "submitted", "low", "partially_paid", "part_paid", "partially_received", "partially_dispatched", "under_repair", "fair"]) TONE[s] = "bg-honey-100 text-honey-600";
+for (const s of ["pending", "clarification", "submitted", "low", "partially_paid", "part_paid", "partially_received", "partially_dispatched", "under_repair", "fair"]) TONE[s] = "bg-mango-100 text-mango-600";
 for (const s of ["sent", "confirmed", "processing", "ready", "dispatched", "in_progress", "new"]) TONE[s] = "bg-info-bg text-info";
 const LABEL: Record<string, string> = { pending: "Waiting for approval", submitted: "Waiting for approval", clarification: "Needs reply", out: "Out of stock", low: "Low stock", ok: "In stock", part_paid: "Part paid", partially_paid: "Part paid", partially_received: "Part received", partially_dispatched: "Part dispatched", ready: "Ready to dispatch", approved: "Approved" };
 export function Badge({ s, label }: { s: string | null | undefined; label?: string }) {
@@ -50,7 +50,7 @@ export function Badge({ s, label }: { s: string | null | undefined; label?: stri
 }
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
-  return <div className="flex flex-col items-center px-6 py-12 text-center"><Inbox className="mb-3 size-7 text-bean-300" aria-hidden /><p className="font-semibold">{title}</p>{children && <div className="mt-1 max-w-sm text-sm text-ink-2">{children}</div>}</div>;
+  return <div className="flex flex-col items-center px-6 py-12 text-center"><Inbox className="mb-3 size-7 text-leaf-300" aria-hidden /><p className="font-semibold">{title}</p>{children && <div className="mt-1 max-w-sm text-sm text-ink-2">{children}</div>}</div>;
 }
 
 export type Col = { key: string; label: string; cell?: (r: Row) => ReactNode; num?: boolean; /** on phones: title = headline, side = right of headline, hide = desktop only */ m?: "title" | "side" | "hide" };
@@ -100,8 +100,8 @@ export function Facts({ items, cols = 2 }: { items: [string, ReactNode][]; cols?
   return <dl className={`grid gap-x-6 gap-y-3 text-sm ${cols === 2 ? "sm:grid-cols-2" : ""}`}>{items.filter(([, v]) => v !== null && v !== undefined && v !== "" && v !== false).map(([k, v]) => <div key={k} className={cols === 1 ? "flex justify-between gap-4" : ""}><dt className="text-ink-2">{k}</dt><dd className={`num font-medium [overflow-wrap:anywhere] ${cols === 1 ? "text-right" : "mt-0.5"}`}>{v}</dd></div>)}</dl>;
 }
 export function Tabs({ items, active }: { items: { href: string; label: string; key: string }[]; active: string }) {
-  return <nav className="mb-5 flex gap-1 overflow-x-auto border-b [scrollbar-width:none]">{items.map((t) => <Link key={t.key} href={t.href} aria-current={t.key === active ? "page" : undefined} className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap ${t.key === active ? "border-honey-500 text-ink" : "border-transparent text-ink-2 hover:text-ink"}`}>{t.label}</Link>)}</nav>;
+  return <nav className="mb-5 flex gap-1 overflow-x-auto border-b [scrollbar-width:none]">{items.map((t) => <Link key={t.key} href={t.href} aria-current={t.key === active ? "page" : undefined} className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap ${t.key === active ? "border-mango-500 text-ink" : "border-transparent text-ink-2 hover:text-ink"}`}>{t.label}</Link>)}</nav>;
 }
 export function Notice({ tone = "warn", children }: { tone?: "warn" | "bad" | "info" | "good"; children: ReactNode }) {
-  return <div className={`mb-5 rounded-lg px-4 py-3 text-sm ${{ warn: "bg-honey-100 text-bean-900", bad: "bg-bad-bg text-bad", info: "bg-info-bg text-info", good: "bg-good-bg text-good" }[tone]}`}>{children}</div>;
+  return <div className={`mb-5 rounded-lg px-4 py-3 text-sm ${{ warn: "bg-mango-100 text-leaf-900", bad: "bg-bad-bg text-bad", info: "bg-info-bg text-info", good: "bg-good-bg text-good" }[tone]}`}>{children}</div>;
 }

@@ -16,7 +16,7 @@ const List = ({ rows, base, empty }: { rows: Row[]; base: string; empty: string 
 const Recent = ({ title, href, children }: { title: string; href: string; children: ReactNode }) => <Card title={title} flush action={<Link href={href} className="link text-sm">See all</Link>}>{children}</Card>;
 /** Where each naira of sales went. Widths share one scale. */
 function ProfitStrip({ p }: { p: Row }) {
-  const net = Number(p.net_revenue), parts: [string, number, string][] = [["Cost of goods sold", Number(p.cogs), "#5e3a27"], ["Running costs", Number(p.operating_expenses) + Number(p.depreciation), "#4a6fd0"], ["Net profit", Math.max(Number(p.net_profit), 0), "#0e7c5b"]];
+  const net = Number(p.net_revenue), parts: [string, number, string][] = [["Cost of goods sold", Number(p.cogs), "#5f6f63"], ["Running costs", Number(p.operating_expenses) + Number(p.depreciation), "#e8710a"], ["Net profit", Math.max(Number(p.net_profit), 0), "#0b6a14"]];
   const total = parts.reduce((s, x) => s + Math.max(x[1], 0), 0);
   if (net <= 0 || total <= 0) return null;
   return <div className="mt-5"><div className="flex h-7 gap-0.5" role="img" aria-label={parts.map(([l, v]) => `${l} ${money0(v)}`).join(", ")}>{parts.filter((x) => x[1] > 0).map(([l, v, c]) => <div key={l} className="num flex items-center overflow-hidden rounded text-xs font-semibold text-white" style={{ width: `${(v / total) * 100}%`, background: c }}>{v / total > 0.12 && <span className="px-2">{Math.round((v / net) * 100)}%</span>}</div>)}</div>
@@ -32,7 +32,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Search
   return <>
     <AutoRefresh /><InstallCard />
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold sm:text-[1.75rem]">Dashboard</h1><RangePicker key={r.key} current={r.key} from={r.from} to={r.to} /></div>
-    {d.approvals > 0 && <Link href="/approvals" className="mb-5 flex items-center justify-between rounded-lg bg-honey-100 px-4 py-3 text-sm font-medium hover:bg-honey-400/40"><span>{d.approvals} {d.approvals === 1 ? "request is" : "requests are"} waiting for your approval</span><span className="link">Review</span></Link>}
+    {d.approvals > 0 && <Link href="/approvals" className="mb-5 flex items-center justify-between rounded-lg bg-mango-100 px-4 py-3 text-sm font-medium hover:bg-mango-400/40"><span>{d.approvals} {d.approvals === 1 ? "request is" : "requests are"} waiting for your approval</span><span className="link">Review</span></Link>}
     {p && <section className="card mb-6 p-5 sm:p-6">
       <p className="font-display text-xl leading-snug font-semibold sm:text-2xl">{quiet ? `No sales have been dispatched ${r.label} yet.` : profit >= 0 ? <>You made <span className="num text-good">{money0(profit)}</span> profit {r.label}.</> : <>You lost <span className="num text-bad">{money0(-profit)}</span> {r.label}.</>}</p>
       {!quiet && <p className="mt-1 text-sm text-ink-2">From {money0(p.net_revenue)} of sales after discounts and returns. Gross profit {money0(p.gross_profit)}{Number(p.net_revenue) > 0 ? ` (${pct((p.gross_profit / p.net_revenue) * 100)})` : ""}.</p>}

@@ -35,7 +35,7 @@ export function OfflineBar({ userId, businessId }: { userId: string; businessId:
   }, [userId, businessId, flush, count]);
   if (online && !waiting && !bad) return null;
   return (
-    <div role="status" className="no-print flex flex-wrap items-center gap-x-4 gap-y-1 border-b bg-honey-100 px-4 py-2 text-sm text-bean-900 lg:px-8">
+    <div role="status" className="no-print flex flex-wrap items-center gap-x-4 gap-y-1 border-b bg-mango-100 px-4 py-2 text-sm text-leaf-900 lg:px-8">
       {!online && <span className="flex items-center gap-2"><CloudOff className="size-4" aria-hidden />You are offline.</span>}
       {waiting > 0 && <span>{waiting} {waiting === 1 ? "entry" : "entries"} waiting to be sent.</span>}
       {bad > 0 && <span className="font-semibold">{bad} could not be saved.</span>}
@@ -60,7 +60,7 @@ export function InstallCard() {
   if (hidden || (!ev && !ios)) return null;
   return (
     <div className="card mb-6 flex items-center gap-4 p-4">
-      <Smartphone className="size-6 shrink-0 text-honey-600" aria-hidden />
+      <Smartphone className="size-6 shrink-0 text-mango-600" aria-hidden />
       <p className="flex-1 text-sm">{ios ? <>Add Oloyin Foods to your phone: tap <b>Share</b>, then <b>Add to Home Screen</b>.</> : <>Put Oloyin Foods on your home screen so it opens like any other app.</>}</p>
       {ev && <button className="btn btn-primary" onClick={async () => { await ev.prompt(); await ev.userChoice; setHidden(true); }}>Install</button>}
       <button className="btn btn-quiet px-2" aria-label="Do not show again" onClick={() => { localStorage.setItem("oloyin-install", "no"); setHidden(true); }}><X className="size-4" aria-hidden /></button>

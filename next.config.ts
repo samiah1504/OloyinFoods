@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
   // A new value per release tells phones to fetch the new offline shell
   env: { NEXT_PUBLIC_BUILD: (process.env.VERCEL_GIT_COMMIT_SHA ?? String(Date.now())).slice(0, 13) },
   serverExternalPackages: ["@react-pdf/renderer"],
-  outputFileTracingIncludes: { "/api/**": ["./assets/fonts/*"] },
+  outputFileTracingIncludes: { "/api/**": ["./assets/**/*"] },
   turbopack: { root: __dirname, rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },
   async headers() {
     return [
