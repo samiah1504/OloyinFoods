@@ -40,7 +40,7 @@ test("price it at 25% markup and keep the history", async () => {
 });
 test("sell 10 packs: order, dispatch, invoice, PDF and payment", async () => {
   await page.goto("/orders/new"); await click("New customer"); const d = page.getByRole("dialog"); await d.getByLabel(/name/i).first().fill("Folake Williams"); await d.getByLabel("Phone").first().fill("08012345678"); await d.getByRole("button", { name: "Add customer" }).click(); await expect(d).toBeHidden();
-  await choose(page, "Customer", "Folake"); await choose(page, "Product", "Beans flour"); await page.getByLabel("Quantity").fill("10"); await expect(page.getByLabel("Unit price")).toHaveAttribute("placeholder", "2,000"); await expect(page.getByText("₦20,000.00").first()).toBeVisible(); await click("Save order"); await said(page, "Order saved.");
+  await choose(page, "Customer", "Folake"); await choose(page, "Product", "Beans flour"); await page.getByLabel("Quantity").fill("10"); await expect(page.getByLabel("Unit price")).toHaveCount(0); await expect(page.getByText("₦2,000.00 each")).toBeVisible(); await expect(page.getByText("₦20,000.00").first()).toBeVisible(); await click("Save order"); await said(page, "Order saved.");
   await click("Confirm order"); await said(page, "Order confirmed. Stock is reserved.");
   await click("Dispatch"); await page.getByRole("dialog").getByRole("button", { name: "Dispatch" }).click(); await said(page, "Dispatched. Stock and sales are updated.");
   await click("Create invoice"); await expect(page.getByRole("heading", { level: 1, name: /INV-/ })).toBeVisible();

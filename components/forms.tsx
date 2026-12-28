@@ -2,7 +2,7 @@
 import { Check, ChevronsUpDown, LoaderCircle, Paperclip, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { ActionName } from "@/lib/actions";
 import type { Option } from "@/lib/types";
 import { useAction } from "@/lib/use-action";
@@ -12,7 +12,10 @@ export function Field({ label, hint, required, children, className = "" }: { lab
   return <div className={`min-w-0 ${className}`}><label htmlFor={id} className="mb-1.5 block text-sm font-medium">{label}{!required && <span className="font-normal text-ink-2"> (optional)</span>}</label>{children(id)}{hint && <p className="mt-1 text-sm text-ink-2">{hint}</p>}</div>;
 }
 export function ErrorText({ children }: { children?: ReactNode }) { return children ? <p role="alert" className="rounded-md bg-bad-bg px-3 py-2.5 text-sm text-bad">{children}</p> : null; }
-export function Submit({ busy, children, className = "btn-primary" }: { busy: boolean; children: ReactNode; className?: string }) { return <button type="submit" disabled={busy} className={`btn ${className}`}>{busy && <LoaderCircle className="size-4 animate-spin" aria-hidden />}{children}</button>; }
+const quiet = () => () => {};
+/** False until the page's scripts are running. A form sent before then would only reload the page and lose what was typed. */
+export const useReady = () => useSyncExternalStore(quiet, () => true, () => false);
+export function Submit({ busy, children, className = "btn-primary" }: { busy: boolean; children: ReactNode; className?: string }) { const ready = useReady(); return <button type="submit" disabled={busy || !ready} className={`btn ${className}`}>{busy && <LoaderCircle className="size-4 animate-spin" aria-hidden />}{children}</button>; }
 
 /** Type-to-find picker for long lists; behaves as an ARIA combobox. */
 export function Picker({ id, options, value, onChange, placeholder = "Search…", label }: { id?: string; options: Option[]; value: string; onChange: (v: string) => void; placeholder?: string; label?: string }) {
