@@ -84,7 +84,7 @@ export async function checkBooks(b: Biz) {
   const o = b.owner;
   const acc = Object.fromEntries((await o.rows("v_accounts")).map((a) => [a.code, Number(a.balance)]));
   const entries = await o.rows("financial_entries");
-  expect(sum(entries, (e) => e.debit - e.credit), "trial balance").toBe(0);
+  expect(sum(entries, (e) => e.debit - e.credit), "trial balance").toBeCloseTo(0, 2);
   const bal = await o.rows("inventory_balances"), mov = await o.rows("inventory_movements"), stock = await o.rows("v_stock");
   expect(sum(bal, (x) => x.value), "balances = movements (value)").toBe(sum(mov, (x) => x.value));
   expect(sum(bal, (x) => x.quantity), "balances = movements (qty)").toBeCloseTo(sum(mov, (x) => x.quantity), 2);

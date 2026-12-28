@@ -1,0 +1,26 @@
+import { expect, test } from "@playwright/test";
+import { business, signIn } from "./helpers";
+test("₦600,000 profit spent on a ₦600,000 machine leaves nothing, and the app says so", async ({ page }) => {
+  const b = await business(), o = b.owner, day = new Date().toISOString().slice(0, 10), first = async (t: string) => (await o.rows(t))[0].id, unit = (await o.rows("units")).find((u) => u.code === "kg").id, store = await first("warehouses"), bank = (await o.rows("financial_accounts")).find((a) => a.code === "1010").id;
+  const item = async (name: string, item_type: string) => (await o.do("master_save", { entity: "items", data: { name, item_type, unit_id: unit } })).id, asset = (name: string, purchase_price: number, x: object) => o.do("asset_save", { name, purchase_price, purchase_date: day, useful_life_months: 60, salvage_value: 0, ...x });
+  // Things owned before the app: they must not look like money spent
+  await o.do("adjustment_create", { item_id: await item("Old bags", "packaging"), kind: "opening", quantity: 10, unit_cost: 5000, warehouse_id: store, adjustment_date: day, reason: "Opening stock" }); await asset("Old mill", 120_000, { funded_by: "opening" });
+  // ₦400,000 of goods sold for ₦1,000,000, everything paid
+  const good = await item("Flour", "finished_good"), supplier = (await o.do("master_save", { entity: "suppliers", data: { name: "Farm" } })).id, customer = (await o.do("master_save", { entity: "customers", data: { full_name: "Shop" } })).id;
+  await o.do("money_record", { kind: "capital", amount: 400_000, account_id: bank, date: day, description: "Start" });
+  const buy = await o.do("purchase_create", { supplier_id: supplier, purchase_date: day, items: [{ line_type: "stock", item_id: good, unit_id: unit, quantity: 100, unit_price: 4000 }] }); await o.do("purchase_receive", { purchase_id: buy.id, warehouse_id: store, receipt_date: day, items: [{ purchase_item_id: await first("purchase_items"), quantity: 100 }] }); await o.do("purchase_pay", { purchase_id: buy.id, amount: 400_000, account_id: bank, payment_method: "Transfer", payment_date: day });
+  const sale = await o.do("order_create", { customer_id: customer, order_date: day, warehouse_id: store, items: [{ item_id: good, quantity: 100, unit_price: 10_000 }] }); await o.do("order_confirm", { id: sale.id }); const inv = await o.do("invoice_create", { order_id: sale.id, invoice_date: day, due_date: day, issue: true }); await o.do("order_dispatch", { id: sale.id, dispatch_date: day });
+  const card = page.getByRole("region", { name: "Profit and money" }), line = (label: string) => card.getByRole("listitem").filter({ hasText: new RegExp(`^${label}`) });
+  await signIn(page, o.email); await page.goto("/reports/pnl"); await expect(line("Customers have not paid you yet")).toContainText("-₦1,000,000");
+  await o.do("payment_receive", { invoice_id: inv.id, amount: 1_000_000, account_id: bank, payment_method: "Transfer", payment_date: day }); await o.do("money_record", { kind: "drawing", amount: 400_000, account_id: bank, date: day, description: "Taken back" });
+  await asset("Grinder", 600_000, { funded_by: "cash", account_id: bank }); await o.do("depreciation_run", {});
+  await page.goto("/reports/pnl"); await expect(line("Profit before equipment")).toContainText("₦600,000"); await expect(line("Equipment bought")).toContainText("-₦600,000"); await expect(line("Left after equipment")).toHaveText("Left after equipment₦0"); await expect(line("Money you have now")).toHaveText("Money you have now₦0");
+  await expect(card.getByText("₦588,000")).toBeVisible(); await expect(line("Still in your store")).toHaveCount(0); await expect(line("Other")).toHaveCount(0);
+  // The dashboard shows the same position: nothing in the bank, the money is in the machines
+  const top = page.getByRole("region", { name: "Business position" }), box = (name: string) => top.getByRole("listitem").filter({ hasText: name });
+  await page.goto("/dashboard"); await expect(box("Available cash")).toContainText("₦0"); await expect(box("Net profit")).toContainText("₦588,000"); await expect(box("Inventory value")).toContainText("₦50,000"); await expect(box("Equipment value")).toContainText("₦708,000");
+  // Buying stock moves money from cash to inventory and leaves profit alone
+  await o.do("money_record", { kind: "capital", amount: 200_000, account_id: bank, date: day, description: "More" }); const more = await o.do("purchase_create", { supplier_id: supplier, purchase_date: day, items: [{ line_type: "stock", item_id: good, unit_id: unit, quantity: 50, unit_price: 4000 }] }); await o.do("purchase_receive", { purchase_id: more.id, warehouse_id: store, receipt_date: day, items: [{ purchase_item_id: (await o.rows("purchase_items")).find((i) => i.purchase_id === more.id).id, quantity: 50 }] });
+  await page.reload(); await expect(box("Available cash")).toContainText("₦200,000"); await expect(box("Inventory value")).toContainText("₦250,000"); await expect(top.getByText("You owe suppliers").locator("..")).toContainText("₦200,000");
+  await o.do("purchase_pay", { purchase_id: more.id, amount: 200_000, account_id: bank, payment_method: "Transfer", payment_date: day }); await page.reload(); await expect(box("Available cash")).toContainText("₦0"); await expect(box("Net profit")).toContainText("₦588,000");
+});

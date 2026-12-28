@@ -63,6 +63,8 @@ Nothing financial can be deleted. Use **Reverse**, **Void**, **Cancel** or **Rec
 3. Reports > Profit and loss, Cash flow, Business position. Download PDF or Excel.
 4. Accounts > Month end > Close month. Nobody can then add entries to that month. Only the owner can reopen it.
 
+The top of the **Dashboard** shows available cash, net profit, inventory value and equipment value, with the change over the period you choose. **Reports > Profit and loss** lists where the profit went.
+
 **Profit is not cash.** Profit counts a sale when goods leave. Cash flow counts money when it moves.
 
 ## Working without internet

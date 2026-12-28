@@ -3,9 +3,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { MonthBars, MonthLine, RankBars } from "@/components/charts";
 import { RangePicker } from "@/components/filters";
+import { Position } from "@/components/money-card";
 import { AutoRefresh, InstallCard } from "@/components/pwa";
 import { Badge, Card, Empty, Stat, Stats } from "@/components/ui";
 import { date, dateTime, money, money0, MOVEMENT, pct, qty, range, words } from "@/lib/format";
+import { loadBridge } from "@/lib/load-money";
 import { requireMe } from "@/lib/session";
 import { db } from "@/lib/supabase/server";
 import type { Row, SearchParams } from "@/lib/types";
@@ -25,7 +27,7 @@ function ProfitStrip({ p }: { p: Row }) {
 
 export default async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
   const me = await requireMe("dashboard.view"), r = range(await searchParams, me.today);
-  const { data: d, error } = await (await db()).rpc("get_dashboard", { p_from: r.from, p_to: r.to });
+  const [{ data: d, error }, gap] = await Promise.all([(await db()).rpc("get_dashboard", { p_from: r.from, p_to: r.to }), loadBridge(me, r.from, r.to)]);
   if (error) throw new Error(error.message);
   const p = d.pnl as Row | null, inv = d.inventory as Row, pr = d.production as Row, s = d.sales as Row, months = ((d.months ?? []) as Row[]).map((m) => ({ label: new Date(m.month + "T12:00:00Z").toLocaleDateString("en-GB", { month: "short" }), sales: Number(m.net_revenue), costs: Number(m.cogs) + Number(m.operating_expenses) + Number(m.depreciation), profit: Number(m.net_profit), in: Number(m.money_in), out: Number(m.money_out) }));
   const profit = p ? Number(p.net_profit) : 0, quiet = p && !Number(p.net_revenue) && !profit;
@@ -33,6 +35,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Search
     <AutoRefresh /><InstallCard />
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold sm:text-[1.75rem]">Dashboard</h1><RangePicker key={r.key} current={r.key} from={r.from} to={r.to} /></div>
     {d.approvals > 0 && <Link href="/approvals" className="mb-5 flex items-center justify-between rounded-lg bg-mango-100 px-4 py-3 text-sm font-medium hover:bg-mango-400/40"><span>{d.approvals} {d.approvals === 1 ? "request is" : "requests are"} waiting for your approval</span><span className="link">Review</span></Link>}
+    {gap && <Position b={gap} label={r.label} now={r.to >= me.today} owedToYou={Number(s.outstanding)} youOwe={Number(d.payables)} />}
     {p && <section className="card mb-6 p-5 sm:p-6">
       <p className="font-display text-xl leading-snug font-semibold sm:text-2xl">{quiet ? `No sales have been dispatched ${r.label} yet.` : profit >= 0 ? <>You made <span className="num text-good">{money0(profit)}</span> profit {r.label}.</> : <>You lost <span className="num text-bad">{money0(-profit)}</span> {r.label}.</>}</p>
       {!quiet && <p className="mt-1 text-sm text-ink-2">From {money0(p.net_revenue)} of sales after discounts and returns. Gross profit {money0(p.gross_profit)}{Number(p.net_revenue) > 0 ? ` (${pct((p.gross_profit / p.net_revenue) * 100)})` : ""}.</p>}
@@ -40,7 +43,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Search
     </section>}
     {p && <Stats>
       <Stat label="Sales" value={money0(p.net_revenue)} sub={`${s.orders} orders, ${s.customers} customers`} href="/orders" /><Stat label="Cost of goods sold" value={money0(p.cogs)} /><Stat label="Gross profit" value={money0(p.gross_profit)} tone={Number(p.gross_profit) < 0 ? "bad" : undefined} /><Stat label="Expenses" value={money0(Number(p.operating_expenses) + Number(p.depreciation))} sub={Number(p.depreciation) ? `Includes ${money0(p.depreciation)} depreciation` : undefined} href="/expenses" />
-      <Stat label="Money received" value={money0(d.cash.inflows)} href="/finance" /><Stat label="Money paid out" value={money0(d.cash.outflows)} href="/finance" /><Stat label="Customers owe you" value={money0(s.outstanding)} href="/invoices?status=overdue" /><Stat label="You owe suppliers" value={money0(d.payables)} href="/suppliers" />
+      <Stat label="Money received" value={money0(d.cash.inflows)} href="/finance" /><Stat label="Money paid out" value={money0(d.cash.outflows)} href="/finance" />{!gap && <><Stat label="Customers owe you" value={money0(s.outstanding)} href="/invoices?status=overdue" /><Stat label="You owe suppliers" value={money0(d.payables)} href="/suppliers" /></>}
     </Stats>}
     {months.length > 0 && <div className="mb-6 grid gap-5 lg:grid-cols-2"><Card title="Sales and costs, last 6 months"><MonthBars data={months} series={[{ key: "sales", name: "Net sales" }, { key: "costs", name: "All costs" }]} /></Card><Card title="Money in and out, last 6 months"><MonthLine height={250} data={months} series={[{ key: "in", name: "Money in" }, { key: "out", name: "Money out" }]} /></Card></div>}
 
