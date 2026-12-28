@@ -28,7 +28,8 @@ Browser ──reads──> Supabase (row level security, views that hide costs)
 
 - Raw materials and packaging: moving average cost per store.
 - Finished goods: actual cost per production lot; the earliest expiry leaves first.
-- Batch cost = materials + packaging + labour, fuel and other costs, shared between outputs by weight produced or by chosen percentages. Rounding differences go to the last output.
+- Batch cost = materials + packaging, shared between outputs by weight produced or by chosen percentages. Rounding differences go to the last output.
+- Wages and fuel are ordinary expenses (Salaries, Fuel), chosen so that they are counted once. The database can still charge them to a batch (`batch_expense_add`); the screens no longer offer it, but keep showing it on batches that have it, and offer the matching expense category while account 2200 is not settled.
 - Historic batch costs and prices are rows of their own and are never updated. A new price ends the old one.
 
 ### When money is recognised

@@ -15,11 +15,11 @@ test("add a raw material and a product", async () => {
   await add("/inventory/raw-materials", "Brown beans", kg, { "Warn me when below": "20" });
   await add("/inventory/finished-products", "Beans flour", pack, { "Weight of one unit (kg)": "1" });
 });
-test("buy 100 kg for ₦100,000, receive it and pay", async () => {
+test("buy 100 kg for ₦120,000, receive it and pay", async () => {
   await page.goto("/purchases/new"); await click("New supplier");
   const d = page.getByRole("dialog"); await d.getByLabel("Name").fill("Saki Farmers"); await d.getByRole("button", { name: "Add supplier" }).click(); await expect(d).toBeHidden();
-  await choose(page, "Supplier", "Saki Farmers"); await choose(page, "Item", "Brown beans"); await page.getByLabel("Quantity").fill("100"); await page.getByLabel("Price per unit").fill("1000");
-  await expect(page.getByText("₦100,000.00").first()).toBeVisible(); await click("Save purchase"); await said(page, "Purchase recorded.");
+  await choose(page, "Supplier", "Saki Farmers"); await choose(page, "Item", "Brown beans"); await page.getByLabel("Quantity").fill("100"); await page.getByLabel("Price per unit").fill("1200");
+  await expect(page.getByText("₦120,000.00").first()).toBeVisible(); await click("Save purchase"); await said(page, "Purchase recorded.");
   await click("Receive delivery"); await page.getByRole("dialog").getByRole("button", { name: "Add to stock" }).click(); await said(page, "Delivery received. Stock is updated.");
   await click("Pay supplier"); const p = page.getByRole("dialog"); await p.getByLabel("Paid from").selectOption({ index: 1 }); if (await p.getByText("Use full amount").isVisible()) await p.getByText("Use full amount").click(); await p.getByRole("button", { name: "Record payment" }).click(); await said(page, "Payment recorded."); await said(page, "Paid");
   await page.goto("/inventory/raw-materials"); await said(page, "100 kg");
@@ -27,8 +27,7 @@ test("buy 100 kg for ₦100,000, receive it and pay", async () => {
 test("turn it into 75 packs costing ₦1,600 each", async () => {
   await page.goto("/production/new"); await choose(page, "Product", "Beans flour"); await choose(page, "Material", "Brown beans");
   await page.getByLabel("Quantity").fill("100");
-  await click(/Add (a )?cost/); await page.getByLabel(/^Cost( \(|$)/).last().selectOption({ label: "Labour" });
-  await page.getByLabel("Amount").last().fill("20000");
+  await expect(page.getByText(/^Labour/)).toHaveCount(0);
   await click("Create batch"); await said(page, "Batch created.");
   await click("Issue materials"); await said(page, "Materials issued from the store.");
   await page.getByLabel(/Beans flour finished/).fill("75"); await page.getByLabel("Waste thrown away").fill("5"); await click("Submit production report"); await said(page, "Production report submitted.");

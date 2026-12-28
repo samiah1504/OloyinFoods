@@ -42,9 +42,15 @@ Change a role under Staff > Roles and access, or give one person an exception on
 - **Selling:** Order > Confirm (reserves stock) > Dispatch (stock leaves, sale is counted) > Invoice > Receive payment. A quotation can be turned into an invoice in one step.
 - **Spending:** Staff submit an expense with a photo of the receipt > you approve, reject or ask a question > it is paid.
 
-### Wages and fuel for a batch
+### Wages, fuel and packaging
 
-Add them to the batch so they are part of the product's cost. When you pay them, submit the expense and tick **"This cost is already in a production batch"**. If you forget the tick, the cost is counted twice. The **Accounts** page shows a notice while batch costs and their payments do not match.
+- **Everyone's pay**, factory workers and managers alike: Expenses > Salaries.
+- **Fuel:** Expenses > Fuel.
+- **Packaging, beans, yam and other materials:** Purchases, never Expenses.
+
+Product cost is materials and packaging only, so nothing is counted twice. Leave room for wages and fuel when you set prices, and check Profit and loss every month.
+
+If an older batch had wages or fuel added to it, **Accounts** shows an amount still to settle. If those wages were entered under Salaries or Fuel, use **Clear the difference** there.
 
 ### Correcting mistakes
 

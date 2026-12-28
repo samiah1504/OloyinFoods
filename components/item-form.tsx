@@ -21,7 +21,7 @@ export function ItemButton({ type, one, fields, today, item, lists, stores }: Pr
     ...lists.map((l, n): FieldDef => ({ name: `price_${l.id}`, label: `${l.name} price`, type: "money", half: true, extra: true, value: l.price, ...(n ? {} : { heading: "Selling price", note: "Price of one unit. You can fill in one now and the rest later." }) })),
     ...(stores?.length ? [
       { name: "open_qty", label: "Quantity you have now", type: "number", half: true, extra: true, heading: made ? "Stock you already have" : "Price and stock you have now", note: made ? "Leave empty if you have none. New stock comes in from production." : "Leave empty if you have none. The price is then set by your first purchase." },
-      { name: "open_cost", label: made ? "Cost to make one" : "Price you paid for one", type: "money", half: true, extra: true, hint: "For 1 kg, 1 piece or 1 pack, as chosen in \u201cCounted in\u201d." },
+      { name: "open_cost", label: made ? "Cost to make one" : "Price you paid for one", type: "money", half: true, extra: true, hint: made ? "Materials and packaging only. Leave out wages and fuel." : "For 1 kg, 1 piece or 1 pack, as chosen in \u201cCounted in\u201d." },
       ...(stores.length > 1 ? [{ name: "open_store", label: "Store", type: "select", options: stores, value: stores[0].value, required: true, extra: true }] : []),
     ] as FieldDef[] : []),
     ...rest.map((f, n) => (n ? f : { ...f, heading: "More details" }))];

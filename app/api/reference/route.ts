@@ -13,7 +13,7 @@ export async function GET() {
   return NextResponse.json({
     userId: me.id, name: me.full_name, permissions: me.permissions, savedAt: Date.now(),
     items: items.map((i) => ({ id: i.id, name: i.name, item_type: i.item_type, unit: i.unit })), stores: stores.map((s) => ({ id: s.id, name: s.name, is_default: s.is_default })),
-    categories: cats.filter((c) => c.treatment !== "purchase").map((c) => ({ id: c.id, name: c.name, production: c.treatment === "production" })), units: units.map((u) => ({ id: u.id, name: u.name })), departments: depts.map((d) => ({ id: d.id, name: d.name })),
+    categories: cats.filter((c) => c.treatment === "operating").map((c) => ({ id: c.id, name: c.name })), units: units.map((u) => ({ id: u.id, name: u.name })), departments: depts.map((d) => ({ id: d.id, name: d.name })),
     customers: customers.map((c) => ({ id: c.id, name: c.full_name, phone: c.phone, category: c.category })), recipes: Object.fromEntries(recipes.map((r) => [r.product_id, parts.filter((x) => x.recipe_id === r.id).map((x) => ({ item_id: x.item_id, quantity: Number(x.quantity) }))])), prices: Object.fromEntries(prices.map((p) => [p.id, p.prices ?? {}])),
   }, { headers: { "Cache-Control": "no-store" } });
 }
