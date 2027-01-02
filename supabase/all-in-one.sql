@@ -3650,11 +3650,13 @@ do $$ begin if to_regclass('public.products') is not null then raise exception '
 
 -- ---------- Small edits to existing functions, checked as they are made ----------
 create function app.patch(p_fn regprocedure, variadic p_pairs text[]) returns void language plpgsql set search_path = '' as $$
-declare s text := pg_get_functiondef(p_fn); i int := 1;
+declare s text := replace(pg_get_functiondef(p_fn), chr(13), ''); i int := 1; v_find text;
 begin
   while i < array_length(p_pairs, 1) loop
-    if position(p_pairs[i] in s) = 0 then raise exception 'Could not update %: "%" not found.', p_fn, left(p_pairs[i], 80); end if;
-    s := replace(s, p_pairs[i], p_pairs[i+1]); i := i + 2;
+    -- Spacing is ignored: text pasted into a browser can arrive with other line endings or indents
+    v_find := regexp_replace(regexp_replace(p_pairs[i], '([^[:alnum:]_[:space:]])', '\\\1', 'g'), '[[:space:]]+', '\\s+', 'g');
+    if s !~ v_find then raise exception 'Could not update %: "%" not found.', p_fn, left(p_pairs[i], 80); end if;
+    s := regexp_replace(s, v_find, replace(p_pairs[i+1], '\', '\\'), 'g'); i := i + 2;
   end loop;
   execute s;
 end $$;
