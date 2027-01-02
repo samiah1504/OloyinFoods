@@ -28,8 +28,8 @@ Unpaid invoices and supplier debts from before you started cannot be imported as
 | Factory Manager | Products and stages, production, packing, stock, equipment, approvals for production and stock |
 | Procurement Officer | Suppliers, purchases and receiving |
 | Storekeeper | Stock, receiving, dispatch. Never sees costs |
-| Production Supervisor | Gives out bags, records output and packing, sees production reports |
-| Production Staff | Sees and records output on their own bag only, submits expenses. Never sees costs |
+| Production Supervisor | Starts batches and assigns workers, records output and packing, sees production reports |
+| Production Staff | Sees and records output on their own work only, submits expenses. Never sees costs |
 | Sales Officer | Customers, orders, quotations, invoices, payments |
 | Accountant | Expenses, payments, accounts, financial reports |
 | Logistics Officer | Dispatch and delivery |
@@ -39,7 +39,11 @@ Change a role under Staff > Roles and access, or give one person an exception on
 ## How the work flows
 
 - **Buying:** Record purchase > approve > Receive delivery > Pay supplier. Stock rises only when goods are received. Transport is shared into the cost of each item.
-- **Working on a bag:** Production > Give out a bag > Record output each day > Finish. The material leaves the store when the bag is given out. Each day's output enters processed stock at once.
+- **Making:** Start production > choose the product > say how much is coming out today > share it between the workers. It becomes one batch, and the material leaves the store at once.
+  - *Picking* is counted in bags. Worker A can take 5 and worker B 5. Each starts one bag, and the next opens when it is finished, so every bag keeps its own yield.
+  - *Grinding, frying and other work* is shared in kilograms or bags, and everybody starts at once.
+  - Open the batch and press **Record today's output** to enter everybody's output on one sheet. Press **Finish** when a bag or a worker's share is done.
+  - **Move** gives a bag nobody has started to another worker. **Put back** returns untouched material to the store.
 - **Packing:** Packing > Pack stock. Type how many of each size. What is left stays in bulk, and you can pack more another day. Repack opens packs to make other sizes.
 - **Recipe batches:** New batch > Issue materials > Submit production report > approve. Approval adds finished stock at its true cost.
 - **Selling:** Order > Confirm (reserves stock) > Dispatch (stock leaves, sale is counted) > Invoice > Receive payment. A quotation can be turned into an invoice in one step.

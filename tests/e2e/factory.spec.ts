@@ -20,15 +20,18 @@ test("set up a product with its stage", async () => {
   await page.goto("/production/setup/new"); await page.getByLabel(/^Name/).fill("Picked beans"); await choose(page, "Made from", "Brown beans"); await click("Add a stage");
   await page.getByLabel(/^Kind of work/).selectOption({ label: "Picking" }); await page.getByLabel(/^Becomes/).fill("Picked beans, bulk"); await click("Save product"); await said(page, "Product saved."); await said(page, "Made from Brown beans. What is packed: Picked beans, bulk.");
 });
-test("give a bag to each of two workers", async () => {
-  await page.goto("/production/jobs/new"); await page.getByLabel(/^Original weight/).fill("50"); await page.getByLabel(/^Bag number/).fill("BNS-001"); await choose(page, "Worker", "Iya Bose"); await click("Give out and add another"); await said(page, "Bag given out."); await expect(page.getByLabel(/^Bag number/)).toHaveValue("");
-  await said(page, "50 kg available in this store."); await page.getByLabel(/^Bag number/).fill("BNS-002"); await choose(page, "Worker", "Sadia Lawal"); await click("Give out bag"); await expect(page.getByRole("heading", { level: 1, name: "BNS-002" })).toBeVisible();
+test("start today's batch and share the bags between two workers", async () => {
+  await page.goto("/production"); await page.getByRole("link", { name: "Start production" }).first().click(); await page.getByRole("link", { name: /^Picked beans/ }).click();
+  await page.getByLabel(/^How many bags/).fill("2"); await page.getByLabel(/^Weight of one bag/).fill("50"); await said(page, "100 kg in all."); await choose(page, "Worker", "Iya Bose"); await click("Add a worker"); await choose(page, "Worker", "Sadia Lawal", 1);
+  const n = page.getByLabel(/^Bags/); await n.nth(0).fill("1"); await said(page, "1 bag left to give out."); await n.nth(1).fill("2"); await said(page, "1 bag too many."); await click("Start production"); await expect(page.getByRole("alert").filter({ hasText: "more than you are bringing out" })).toBeVisible();
+  await click("Share equally"); await said(page, "All 2 bags given out."); await click("Start production"); await expect(page.getByRole("heading", { level: 1, name: "Picked beans, picking" })).toBeVisible(); await said(page, "100 kg of brown beans"); await said(page, /1 bag, 0 finished. Now on B-0001-2, day 1/);
+  await click("Record today's output"); await box().getByLabel(/^Iya Bose/).fill("20"); await click("Save output", box()); await expect(box()).toBeHidden(); await said(page, "20 kg today");
 });
 test("record output day by day and finish, with the yield worked out", async () => {
-  await page.goto("/production"); const row = page.getByRole("listitem").filter({ hasText: "BNS-001" });
-  for (const [q, total] of [["20", "20 kg"], ["28", "48 kg"]]) { await row.getByRole("button", { name: "Record output" }).click(); await box().getByLabel(/^Output/).fill(q); await click("Save output", box()); await expect(box()).toBeHidden(); await expect(row).toContainText(total); }
-  await row.getByRole("button", { name: "Record output" }).click(); await box().getByLabel(/^Output/).fill("5"); await click("Save output", box()); await expect(box().getByRole("alert")).toContainText("more than the bag held"); await click("Close", box());
-  await row.getByRole("button", { name: "Finish" }).click(); await expect(box()).toContainText("96.0%"); await click("Finish", box()); await said(page, "BNS-001 finished."); await expect(page.getByRole("listitem").filter({ hasText: "BNS-001" })).toHaveCount(0);
+  await page.goto("/production"); const row = page.getByRole("listitem").filter({ hasText: "B-0001-1" });
+  for (const [q, total] of [["28", "48 kg"]]) { await row.getByRole("button", { name: "Record output" }).click(); await box().getByLabel(/^Output/).fill(q); await click("Save output", box()); await expect(box()).toBeHidden(); await expect(row).toContainText(total); }
+  await row.getByRole("button", { name: "Record output" }).click(); await box().getByLabel(/^Output/).fill("5"); await click("Save output", box()); await expect(box().getByRole("alert")).toContainText("more than was given out"); await click("Close", box());
+  await row.getByRole("button", { name: "Finish" }).click(); await expect(box()).toContainText("96.0%"); await click("Finish", box()); await said(page, "B-0001-1 finished."); await expect(page.getByRole("listitem").filter({ hasText: "B-0001-1" })).toHaveCount(0);
 });
 test("add pack sizes and see the full cost of one pack", async () => {
   await page.goto("/pricing"); await page.getByRole("link", { name: "Picked beans", exact: true }).click();
@@ -57,8 +60,8 @@ test("orders use the new price, the price list hides costs, reports download", a
   await page.goto("/dashboard"); await expect(page.getByRole("region", { name: "Factory" })).toContainText("Picked beans 2kg");
 });
 test("a picker sees their own bag and no money", async () => {
-  const u = await b.staff("production_staff", "Ronke Alao"), me = (await b.owner.rows("staff")).find((s) => s.full_name === "Ronke Alao"), stage = (await b.owner.rows("product_stages"))[0], lots = await b.owner.rows("v_raw_lots"), sadia = (await b.owner.rows("v_jobs")).find((j) => j.bag_ref === "BNS-002"); void lots;
+  const u = await b.staff("production_staff", "Ronke Alao"), me = (await b.owner.rows("staff")).find((s) => s.full_name === "Ronke Alao"), stage = (await b.owner.rows("product_stages"))[0], lots = await b.owner.rows("v_raw_lots"), sadia = (await b.owner.rows("v_jobs")).find((j) => j.bag_ref === "B-0001-2"); void lots;
   const o = b.owner; await o.do("job_cancel", { id: sadia.id, reason: "Giving it to someone else" }); await o.do("job_start", { stage_id: stage.id, worker_id: me.id, quantity: 30, warehouse_id: sadia.warehouse_id, bag_ref: "BNS-003" });
-  const p = await (await other.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })).newPage(); await signIn(p, u.email); await said(p, "Your bag: BNS-003"); await p.goto("/production"); await expect(p.getByText("BNS-001")).toHaveCount(0); await p.getByRole("button", { name: "Record output" }).click(); await p.getByRole("dialog").getByLabel(/^Output/).fill("9"); await p.getByRole("button", { name: "Save output" }).click(); await said(p, "9 kg"); await expect(p.locator("main")).not.toContainText("₦");
+  const p = await (await other.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })).newPage(); await signIn(p, u.email); await said(p, "Your work: BNS-003"); await p.goto("/production"); await expect(p.getByText("B-0001-1")).toHaveCount(0); await p.getByRole("button", { name: "Record output" }).click(); await p.getByRole("dialog").getByLabel(/^Output/).fill("9"); await p.getByRole("button", { name: "Save output" }).click(); await said(p, "9 kg"); await expect(p.locator("main")).not.toContainText("₦");
   for (const x of ["/pricing", "/costing", "/reports/factory", "/production/setup", "/production/jobs/new"]) { await p.goto(x); await expect(p, x).toHaveURL(/home/); } for (const x of ["/packing", "/inventory/processed", "/inventory/raw-materials"]) { await p.goto(x); await expect(p.locator("main")).not.toContainText("₦"); } expect((await p.request.get("/api/catalogue")).status()).toBe(403); await p.close();
 });

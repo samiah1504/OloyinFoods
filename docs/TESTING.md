@@ -4,8 +4,8 @@ Run on 2 January 2027 against a production build and a local Supabase (Postgres 
 
 | Check | Result |
 |---|---|
-| Database workflow, security and integrity tests, and unit tests (`npm test`) | 77 of 77 passed |
-| Browser tests (`npm run test:e2e`) | 36 tests passed. On the last full run one (saving a logo) timed out while eight tests shared the machine, and passed when run again |
+| Database workflow, security and integrity tests, and unit tests (`npm test`) | 84 of 84 passed |
+| Browser tests (`npm run test:e2e`) | 36 of 36 passed |
 | Page crawl before the factory update: owner and all 8 demo staff roles, desktop or phone width | About 60 to 95 pages per role. No errors, broken pages or sideways scrolling |
 | Types, lint, production build | Clean |
 | Known vulnerabilities (`npm audit`) | 0 |
@@ -23,7 +23,7 @@ Run on 2 January 2027 against a production build and a local Supabase (Postgres 
 
 **App.** First-run set-up, sign-in, password reset by email, staff creation, approvals between two people, uploads, logo, PDF and Excel files, and work recorded offline and sent once.
 
-**Factory.** The eleven scenarios of the production specification: a 50 kg bag picked over several days, several workers at once, 50 kg packed as 5 × 5 kg and 10 × 2 kg and later 25 × 1 kg, packaging stock, weighted average cost, pack costs, one new price for every batch, 100 packs costing ₦2,000 sold at ₦1,700 showing ₦30,000 lost, 100 litres bottled with 30 left, several stages, and repeated or impossible entries refused. The main path is also clicked through in a browser, including a picker who sees only their own bag.
+**Factory.** The eleven scenarios of the production specification: a 50 kg bag picked over several days, several workers at once, 50 kg packed as 5 × 5 kg and 10 × 2 kg and later 25 × 1 kg, packaging stock, weighted average cost, pack costs, one new price for every batch, 100 packs costing ₦2,000 sold at ₦1,700 showing ₦30,000 lost, 100 litres bottled with 30 left, several stages, and repeated or impossible entries refused. A batch is shared between workers, with waiting bags, moves, returns and split frying oil. The main path is also clicked through in a browser, including a picker who sees only their own bag.
 
 **Updating a business that already trades.** The two new database files were run on a copy with four months of sample trading. Every existing sale, purchase, price, stock balance and ledger entry was identical before and after.
 

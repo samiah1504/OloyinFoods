@@ -48,7 +48,7 @@ describe("tests 1, 2 and 5: three bags of beans", () => {
     const j = await k.b.owner.one("v_jobs", { id: jobs[0] }); expect(j).toMatchObject({ status: "active", output_qty: 22, days_worked: 2, per_day: 11, remaining: 28, yield_pct: 44 });
     const s = await k.processed(p.base); expect(s).toHaveLength(1); expect(s[0]).toMatchObject({ quantity: 22, bag_ref: "BNS-001", worker: "Ada", ready: true, job_status: "active", supplier: lots[0].supplier });
     expect((await k.b.owner.rows("v_stock", { item_type: "finished_good" }))).toHaveLength(0);
-    await k.b.owner.fail("job_entry", { job_id: jobs[0], output_qty: 29 }, /more than the bag held/); await checkBooks(k.b);
+    await k.b.owner.fail("job_entry", { job_id: jobs[0], output_qty: 29 }, /more than was given out/); await checkBooks(k.b);
   });
   it("a wrong day is crossed out, not erased", async () => {
     const { id } = await entry(jobs[1], 30, daysAgo(4)); await k.b.owner.ok("job_entry_void", { id, reason: "Typed 30 instead of 3" }); await entry(jobs[1], 3, daysAgo(4));
@@ -198,7 +198,7 @@ describe("tests 9, 10 and 11: liquids, several stages, integrity", () => {
     const t = await k.b.owner.ok("process_type_save", { name: "Smoking", needs_worker: true, one_at_a_time: true, records_loss: true, fields: [{ label: "Wood used", type: "text", required: true }, { label: "Heat", type: "number" }] }); const f = (await k.b.owner.one("process_types", { id: t.id })).fields;
     const p = await k.product("Smoked cowpea", raw, [{ process_type_id: t.id, needs_approval: true }]), hand = await k.b.staff("production_staff"), other = await k.b.staff("production_staff"), boss = await k.b.staff("production_supervisor"), id = async (u: { id: string }) => (await k.b.owner.one("staff", { profile_id: u.id })).id;
     const j = (await boss.ok("job_start", { stage_id: p.stages[0].id, quantity: 50, worker_id: await id(hand), warehouse_id: k.b.ref.store })).id;
-    await hand.fail("job_entry", { job_id: j, output_qty: 10 }, /Wood used is required/); await hand.ok("job_entry", { job_id: j, output_qty: 40, custom: { [f[0].key]: "Mango" } }); await other.fail("job_entry", { job_id: j, output_qty: 1, custom: { [f[0].key]: "x" } }, /your own bag/);
+    await hand.fail("job_entry", { job_id: j, output_qty: 10 }, /Wood used is required/); await hand.ok("job_entry", { job_id: j, output_qty: 40, custom: { [f[0].key]: "Mango" } }); await other.fail("job_entry", { job_id: j, output_qty: 1, custom: { [f[0].key]: "x" } }, /your own work/);
     const mine = await hand.rows("v_jobs"); expect(mine).toHaveLength(1); expect([mine[0].input_cost, mine[0].unit_cost, mine[0].mine]).toEqual([null, null, true]); expect(await other.rows("v_jobs")).toHaveLength(0); expect(await hand.rows("production_jobs")).toHaveLength(0); await hand.fail("job_finish", { id: j }, /permission/i);
     expect((await boss.ok("job_finish", { id: j, custom: { [f[0].key]: "Mango" } })).status).toBe("submitted"); await boss.fail("job_decide", { id: j, approve: true }, /permission/i);
     expect((await k.b.owner.rows("v_approvals")).some((a) => a.kind === "job" && a.id === j)).toBe(true); await k.b.owner.ok("job_decide", { id: j, approve: true }); expect((await k.b.owner.one("v_jobs", { id: j })).status).toBe("completed");
@@ -209,5 +209,51 @@ describe("tests 9, 10 and 11: liquids, several stages, integrity", () => {
     const a = await k.job(p.stages[0].id, 40); await k.b.owner.ok("job_entry", { job_id: a, output_qty: 20 }); await k.b.owner.ok("job_finish", { id: a, leftover_qty: 15 }); const lots = (await k.b.owner.rows("v_raw_lots", { item_id: raw })).map((l) => [Number(l.available), Number(l.unit_cost)]).sort(); expect(lots).toEqual([[30, 200], [5, 100]]); await checkBooks(k.b);
     const z = await k.job(p.stages[0].id, 5); await k.b.owner.fail("job_finish", { id: z }, /counts as lost/); await k.b.owner.ok("job_finish", { id: z, confirm_duplicate: true }); await checkBooks(k.b);
     for (const t of ["processed", "packing", "finished", "inventory", "production", "balance"]) await k.b.owner.report(t);
+  });
+});
+
+describe("one batch shared between workers", () => {
+  let k: Kit, raw: string, p: Awaited<ReturnType<Kit["product"]>>, a: string, c: string, run: string;
+  const jobs = async () => ((await k.b.owner.rows("v_jobs", { run_id: run })) as Json[]).sort((x, y) => Number(x.bag_no) - Number(y.bag_no)), state = async () => (await jobs()).map((j) => j.status).join(" ");
+  beforeAll(async () => { k = await kit(); raw = await k.b.item("Oloyin beans", "raw_material"); await k.b.buy(raw, 1000, 2000, { purchase_date: daysAgo(6) }); p = await k.product("Picked beans", raw, [{ process_type_id: k.type.Picking, output_name: "Picked (bulk)" }], { expected_yield_pct: 80 }); a = await k.worker("Ada"); c = await k.worker("Chidi"); });
+  const start = (shares: Json[], extra: Json = {}) => ({ stage_id: p.stages[0].id, warehouse_id: k.b.ref.store, started_on: daysAgo(3), bag_size: 50, shares, ...extra });
+
+  it("bags leave the store together, each worker starts one and the rest wait", async () => {
+    await k.b.owner.fail("run_start", start([{ worker_id: a, amount: 21 }]), /needs 1,?050 kg, but only 1,?000 kg/); await k.b.owner.fail("run_start", start([{ worker_id: a, amount: 2 }, { worker_id: a, amount: 1 }]), /Ada is in the list twice/);
+    await k.b.owner.fail("run_start", start([{ worker_id: a, amount: 1.5 }]), /whole numbers/); await k.b.owner.fail("run_start", start([]), /who is working/); await k.b.owner.fail("run_start", start([{ amount: 1 }]), /Choose the worker/);
+    const key = randomUUID(), r1 = await k.b.owner.raw("run_start", start([{ worker_id: a, amount: 3 }, { worker_id: c, amount: 2 }]), key), r2 = await k.b.owner.raw("run_start", start([{ worker_id: a, amount: 3 }, { worker_id: c, amount: 2 }]), key); run = (r1.data as Json).id as string; expect((r2.data as Json).id).toBe(run);
+    expect(await state()).toBe("active waiting waiting active waiting"); expect((await k.stock(raw)).on_hand).toBe(750); expect((await jobs()).map((j) => j.worker)).toEqual(["Ada", "Ada", "Ada", "Chidi", "Chidi"]);
+    expect(await k.b.owner.one("v_runs", { id: run })).toMatchObject({ bags: 5, quantity: 250, workers: 2, open: 2, waiting: 3, status: "in_progress" }); await checkBooks(k.b);
+  });
+  it("the day is recorded for everybody at once, or not at all", async () => {
+    const j = await jobs(); await k.b.owner.fail("run_entry", { entry_date: daysAgo(2), entries: [{ job_id: j[0].id, output_qty: 20 }, { job_id: j[3].id, output_qty: 90 }] }, /Chidi: That is more than was given out/); expect(Number((await jobs())[0].output_qty)).toBe(0);
+    await k.b.owner.fail("run_entry", { entry_date: daysAgo(2), entries: [{ job_id: j[1].id, output_qty: 5 }] }, /not started yet/);
+    await k.b.owner.ok("run_entry", { entry_date: daysAgo(2), entries: [{ job_id: j[0].id, output_qty: 40 }, { job_id: j[3].id, output_qty: 18 }] }); expect((await k.stock(p.base)).on_hand).toBe(58);
+  });
+  it("finishing a bag opens that worker's next one, and each bag keeps its own yield", async () => {
+    const j = await jobs(); await k.b.owner.ok("job_finish", { id: j[0].id, completed_on: daysAgo(1) }); expect(await state()).toBe("completed active waiting active waiting");
+    const now = await jobs(); expect(now[1].started_on).toBe(daysAgo(1)); expect(Number(now[0].yield_pct)).toBe(80); await checkBooks(k.b);
+  });
+  it("new bags join the end of a busy worker's line, and untouched bags can move", async () => {
+    const first = run, id = (await k.b.owner.ok("run_start", start([{ worker_id: a, amount: 1 }], { started_on: today }))).id; run = id; expect(await state()).toBe("waiting"); run = first;
+    const d = await k.worker("Dayo"), j = await jobs(); await k.b.owner.ok("job_assign", { id: j[2].id, worker_id: d }); expect(await state()).toBe("completed active active active waiting");
+    await k.b.owner.fail("job_assign", { id: j[3].id, worker_id: d }, /already recorded/); await k.b.owner.ok("job_cancel", { id: j[1].id, reason: "Torn" }); run = id; expect(await state()).toBe("active"); run = first;
+    await k.b.owner.ok("run_cancel", { id: run, reason: "Rain" }); expect(await state()).toBe("completed cancelled cancelled active cancelled"); await k.b.owner.fail("run_cancel", { id: run, reason: "Rain" }, /already been started/); await checkBooks(k.b);
+  });
+  it("grinding and frying are shared by weight, all at once, with the oil split", async () => {
+    const egusi = await k.b.item("Egusi", "raw_material"), oil = await k.b.item("Frying oil", "raw_material"); await k.b.buy(egusi, 100, 900); await k.b.buy(oil, 10, 1500);
+    const e = await k.product("Fried egusi", egusi, [{ process_type_id: k.type.Frying, output_name: "Fried egusi (bulk)", needs_equipment: false }]), id = (await k.b.owner.ok("run_start", { stage_id: e.stages[0].id, warehouse_id: k.b.ref.store, started_on: today, shares: [{ worker_id: a, amount: 40 }, { worker_id: c, amount: 20 }], materials: [{ item_id: oil, quantity: 4 }] })).id; run = id;
+    const j = await jobs(); expect(j.map((x) => x.status)).toEqual(["active", "active"]); expect(j.map((x) => Number(x.original_qty))).toEqual([40, 20]); expect(Number((await k.stock(oil)).on_hand)).toBe(6); expect(Number(j[0].extra_cost) + Number(j[1].extra_cost)).toBe(6000); await checkBooks(k.b);
+  });
+  it("work sent back for approval reopens, and the next bag waits again", async () => {
+    await k.b.owner.ok("product_save", { ...(await k.b.owner.one("v_products", { id: p.id })), id: p.id, stages: [{ ...(p.stages[0] as Json), process_type_id: k.type.Picking, name: "Picking", needs_worker: true, needs_approval: true }] });
+    const d = await k.worker("Efe"), boss = await k.b.staff("production_supervisor"); run = (await boss.ok("run_start", start([{ worker_id: d, amount: 2 }]))).id; const j = await jobs();
+    await boss.ok("job_entry", { job_id: j[0].id, output_qty: 30, entry_date: today }); await boss.ok("job_finish", { id: j[0].id }); expect(await state()).toBe("submitted active");
+    await k.b.owner.ok("job_decide", { id: j[0].id, approve: false, note: "Weigh it again" }); expect(await state()).toBe("active waiting"); await boss.ok("job_finish", { id: j[0].id }); await k.b.owner.ok("job_decide", { id: j[0].id, approve: true }); expect(await state()).toBe("completed active"); await checkBooks(k.b);
+  });
+  it("a picker sees only their own share and cannot hand out work", async () => {
+    const u = await k.b.staff("production_staff"), me = (await k.b.owner.rows("staff")).find((s) => s.profile_id === u.id) as Json; expect(me).toBeTruthy();
+    run = (await k.b.owner.ok("run_start", start([{ worker_id: me.id, amount: 1 }, { worker_id: a, amount: 2 }]))).id; expect(await u.rows("v_runs")).toMatchObject([{ jobs: 1, workers: 1 }]);
+    for (const [f, x] of [["run_start", start([{ worker_id: me.id, amount: 1 }])], ["run_entry", { entries: [] }], ["run_cancel", { id: run, reason: "x" }], ["job_assign", { id: run, worker_id: a }]] as [string, Json][]) await u.fail(f, x, /access|allowed|permission/i);
   });
 });

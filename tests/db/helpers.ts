@@ -96,7 +96,7 @@ export async function checkBooks(b: Biz) {
   expect(sum((await o.rows("customer_payments")).filter((p) => !p.voided_at), (p) => p.unallocated_amount), "customer credit").toBeCloseTo(acc["2100"], 2);
   expect(sum((await o.rows("expenses")).filter((e) => e.status === "approved" && e.treatment !== "purchase"), (e) => e.amount - e.amount_paid), "expenses payable").toBeCloseTo(acc["2300"], 2);
   const open = (await o.rows("production_batches")).filter((x) => ["in_progress", "submitted"].includes(x.status)).map((x) => x.id);
-  const jobs = (await o.rows("production_jobs")).filter((x) => ["active", "submitted"].includes(x.status));
+  const jobs = (await o.rows("production_jobs")).filter((x) => ["waiting", "active", "submitted"].includes(x.status));
   expect(sum((await o.rows("production_inputs")).filter((i) => open.includes(i.batch_id)), (i) => i.total_cost) + sum(jobs, (x) => x.input_cost + x.extra_cost - x.stocked_cost), "work in progress").toBeCloseTo(acc["1230"], 2);
   // every lot of every bag and packing session is worth what the records say went into it
   for (const s of (await o.rows("packing_sessions")).filter((x) => x.status === "completed")) {
