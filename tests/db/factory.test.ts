@@ -257,3 +257,29 @@ describe("one batch shared between workers", () => {
     for (const [f, x] of [["run_start", start([{ worker_id: me.id, amount: 1 }])], ["run_entry", { entries: [] }], ["run_cancel", { id: run, reason: "x" }], ["job_assign", { id: run, worker_id: a }]] as [string, Json][]) await u.fail(f, x, /access|allowed|permission/i);
   });
 });
+
+describe("raw materials by the bag", () => {
+  let k: Kit, beans: string, bag: string; const fix = (id: string, quantity: number, unit_cost: number, extra: Json = {}) => ({ id, quantity, unit_cost, unit_id: bag, reason: "Typed kg, not bags", ...extra });
+  const open = async (item: string, quantity: number, unit_cost: number, extra: Json = {}) => (await k.b.owner.ok("adjustment_create", { item_id: item, warehouse_id: k.b.ref.store, kind: "opening", quantity, unit_cost, reason: "Opening stock", ...extra })).id as string;
+  beforeAll(async () => { k = await kit(); bag = k.b.ref.unit.bag; beans = await k.b.item("Oloyin beans", "raw_material"); await k.b.save("item_unit_conversions", { item_id: beans, unit_id: bag, factor: 50 }); });
+
+  it("a price for one bag keeps the total exactly as typed", async () => {
+    const egusi = await k.b.item("Egusi", "raw_material"); await k.b.save("item_unit_conversions", { item_id: egusi, unit_id: bag, factor: 45 }); await open(egusi, 10, 55000, { unit_id: bag }); expect(await k.stock(egusi)).toMatchObject({ on_hand: 450, value: 550000 }); await checkBooks(k.b);
+  });
+  it("a wrong opening entry is replaced without a loss, and both stay in the history", async () => {
+    const id = await open(beans, 10, 500000), before = await k.b.owner.report("pnl"), key = randomUUID(); expect((await k.stock(beans)).value).toBe(5000000);
+    const r = await Promise.all([1, 2].map(() => k.b.owner.raw("opening_correct", fix(id, 10, 50000), key))); expect(r.some((x) => !x.error)).toBe(true); expect(await k.stock(beans)).toMatchObject({ on_hand: 500, value: 500000, avg_cost: 1000 });
+    expect(await k.b.owner.report("pnl")).toEqual(before); expect((await k.b.owner.rows("v_movements", { item_id: beans })).map((m) => Number(m.quantity)).sort((a, b) => a - b)).toEqual([-10, 10, 500]); await checkBooks(k.b);
+    await k.b.owner.fail("opening_correct", fix(id, 9, 50000), /already been corrected/);
+  });
+  it("it can be corrected again, after a delivery or after bags were put back, but not once used", async () => {
+    const now = (await k.b.owner.rows("stock_adjustments", { item_id: beans, kind: "opening" })).find((a) => !a.corrected_at); await k.b.buy(beans, 100, 1200); await k.b.owner.ok("opening_correct", fix(now.id, 12, 50000)); expect(await k.stock(beans)).toMatchObject({ on_hand: 700, value: 720000 });
+    const p = await k.product("Picked", beans, [{ process_type_id: k.type.Picking, output_name: "Picked (bulk)" }]), last = (await k.b.owner.rows("stock_adjustments", { item_id: beans, kind: "opening" })).find((a) => !a.corrected_at), w = await k.worker("Ada");
+    const run = (await k.b.owner.ok("run_start", { stage_id: p.stages[0].id, warehouse_id: k.b.ref.store, started_on: today, bag_size: 50, shares: [{ worker_id: w, amount: 12 }] })).id; await k.b.owner.fail("opening_correct", fix(last.id, 11, 50000), /already been used/); await checkBooks(k.b);
+    await k.b.owner.ok("run_cancel", { id: run, reason: "Wrong" }); await k.b.owner.ok("opening_correct", fix(last.id, 11, 50000)); expect(await k.stock(beans)).toMatchObject({ on_hand: 650, value: 670000 }); await checkBooks(k.b);
+  });
+  it("only people who approve stock and see costs can do it", async () => {
+    const last = (await k.b.owner.rows("stock_adjustments", { item_id: beans, kind: "opening" })).find((a) => !a.corrected_at); for (const role of ["storekeeper", "production_staff", "sales_officer"]) await (await k.b.staff(role)).fail("opening_correct", fix(last.id, 1, 1), /access|allowed|permission/i);
+    await k.b.owner.fail("opening_correct", fix(last.id, 0, 1), /quantity/i); await k.b.owner.fail("opening_correct", fix(last.id, 11, 50000), /same figures/);
+  });
+});

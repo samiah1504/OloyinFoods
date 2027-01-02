@@ -23,6 +23,7 @@ Browser ──reads──> Supabase (row level security, views that hide costs)
 | `…600_access` | Permissions, row level security, views, file storage rules, grants |
 | `20270102000100_factory` | Process types, products and stages, bags (`production_jobs`), processed stock, containers, packing and repacking |
 | `20270102000300_batches` | A day's batch shared between workers (`production_runs`), waiting bags, one sheet for the day's output |
+| `20270102000400_bags` | Prices per bag with exact totals, and `opening_correct`, which replaces a wrong opening entry without touching profit. The size of a bag is the item's `item_unit_conversions` row for Bag |
 | `20270102000200_pricing` | Pack sizes, prices below cost, standard costs, write-downs, tracing, factory views and reports |
 
 The three 2027 files extend a live database. They add tables and columns, and change a few older functions in place with a temporary helper that stops if the text it expects is missing. They do not edit existing records.

@@ -75,9 +75,9 @@ export function DataTable({ cols, rows, href, empty, foot }: { cols: Col[]; rows
       return <li key={r.id ?? i} className="relative border-b px-4 py-3.5 last:border-0">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 font-semibold">{h ? <Link href={h} className="after:absolute after:inset-0">{val(title, r)}</Link> : val(title, r)}</div>
-          {side && <div className="num shrink-0 text-right font-semibold">{val(side, r)}</div>}
+          {side && <div className="num max-w-[55%] shrink-0 text-right font-semibold">{val(side, r)}</div>}
         </div>
-        <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">{rest.map((c) => <div key={c.key} className={c.key === "act" ? "col-span-2 empty:hidden [&_dd]:mt-1" : "min-w-0"}><dt className="sr-only">{c.label}</dt><dd className={`text-ink-2 ${c.num ? "num" : ""}`}>{c.num && <span aria-hidden>{c.label}: </span>}{c.num ? <span className="whitespace-nowrap">{val(c, r)}</span> : val(c, r)}</dd></div>)}</dl>
+        <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">{rest.map((c) => <div key={c.key} className={c.key === "act" ? "col-span-2 empty:hidden [&_dd]:mt-1" : "min-w-0"}><dt className="sr-only">{c.label}</dt><dd className={`text-ink-2 ${c.num ? "num" : ""}`}>{c.num && <span aria-hidden>{c.label}: </span>}{c.num ? <span className="inline-block max-w-full">{val(c, r)}</span> : val(c, r)}</dd></div>)}</dl>
       </li>;
     })}{foot && <li className="bg-ground/60 px-4 py-3.5 text-sm font-semibold">{foot.map((f, i) => (f === "" || f === null || f === undefined ? null : <span key={i} className="num flex justify-between gap-3">{cols[i].num && <span className="font-normal text-ink-2">{cols[i].label}</span>}{f}</span>))}</li>}</ul>
   </>;

@@ -6,7 +6,7 @@ test("prices and starting stock go in with a new item", async ({ page }) => {
   await signIn(page, b.owner.email);
   // Raw material: price and quantity must come together
   await page.goto("/inventory/raw-materials"); await page.getByRole("button", { name: "Add raw material" }).first().click();
-  await box.getByLabel("Name").fill("Honey beans"); await box.getByLabel("Counted in").selectOption({ label: "Kilogram" }); await box.getByLabel("Price you paid for one").fill("1200"); await save.click();
+  await box.getByLabel("Name").fill("Honey beans"); await box.getByLabel("Counted in").selectOption({ label: "Kilogram" }); await box.getByLabel("How do you buy it?").selectOption({ label: "Loose, or in something else" }); await box.getByLabel("Price you paid for one").fill("1200"); await save.click();
   await expect(box.getByRole("alert")).toContainText("quantity you have now"); expect(await stock("Honey beans")).toBeUndefined();
   await box.getByLabel("Quantity you have now").fill("50"); await save.click();
   await expect(page.getByRole("heading", { name: "Honey beans", level: 1 })).toBeVisible();

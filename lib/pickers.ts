@@ -1,12 +1,17 @@
 import "server-only";
 import type { ItemOpt, Product } from "@/components/line-forms";
-import { qty } from "./format";
+import { bags, qty } from "./format";
 import { options, rows } from "./list";
 import type { Row } from "./types";
 
+/** How much one bag of each item holds. */
+export async function bagSizes(where: Row = {}) {
+  const [units, conv] = await Promise.all([rows("units"), rows("item_unit_conversions", where, undefined, true, 5000)]), unit = units.find((u) => u.code === "bag")?.id as string | undefined, mine = conv.filter((c) => c.unit_id === unit);
+  return { unit, sizes: Object.fromEntries(mine.map((c) => [c.item_id, Number(c.factor)])) as Record<string, number>, ids: Object.fromEntries(mine.map((c) => [c.item_id, c.id])) as Record<string, string> };
+}
 export async function itemOptions(filter?: (r: Row) => boolean): Promise<ItemOpt[]> {
-  const r = await rows("v_stock", { is_active: true }, "name", true, 5000);
-  return r.filter(filter ?? (() => true)).map((i) => ({ value: i.id, label: i.name, hint: `${qty(i.available, i.unit)} available`, type: i.item_type, unit_id: i.unit_id, unit: i.unit, available: Number(i.available) }));
+  const [r, b] = await Promise.all([rows("v_stock", { is_active: true }, "name", true, 5000), bagSizes()]);
+  return r.filter(filter ?? (() => true)).map((i) => ({ value: i.id, label: i.name, hint: `${bags(i.available, b.sizes[i.id], i.unit)} available`, type: i.item_type, unit_id: i.unit_id, unit: i.unit, available: Number(i.available), bag: b.sizes[i.id], last: Number(i.avg_cost) || undefined }));
 }
 export async function productOptions(): Promise<Product[]> {
   const [stock, price] = await Promise.all([rows("v_stock", { is_active: true, item_type: "finished_good" }, "name", true, 5000), rows("v_product_costs", {}, undefined, true, 5000)]);

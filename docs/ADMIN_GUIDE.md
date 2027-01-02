@@ -9,7 +9,7 @@ Do these in order. Everything is under **Settings** and the module pages.
 3. **Settings > Document numbers.** Set prefixes and next numbers before the first invoice.
 4. **Settings > Stores, units and categories.** Add your real stores. Rename the main one.
 5. **Raw materials, Packaging, Finished products.** Add each item with its unit and a "warn me below" level. For bags, open the item and add "1 bag = 50 kg".
-6. **Opening stock.** Type the quantity you have and its price while adding the item. For an item already added with no stock yet, use Edit, or choose Record a stock change > Opening stock, with quantity and cost per unit.
+6. **Opening stock.** Type the quantity you have and its price while adding the item. For a raw material bought in bags, choose In bags, say how much is in one bag, then type the number of bags and the price of **one** bag; the app works out the kilograms. If an opening entry was wrong, open the item and use **Correct opening stock**. It shows no loss and keeps the old entry in the history, but it works only while none of that stock has been used. For an item already added with no stock yet, use Edit, or choose Record a stock change > Opening stock, with quantity and cost per unit.
 7. **Equipment.** Add machines you already own, choosing "We already owned it", with any value already lost to wear.
 8. **Accounts.** Record owner's money in, matching what is in each bank and cash account today.
 9. **Production > Products and stages.** Add what you make: what it is made from, and the steps before packing. Picked beans has one step, Picking. Palm oil has none.

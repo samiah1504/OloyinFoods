@@ -6,14 +6,14 @@ import { ActionButton, ActionForm } from "@/components/forms";
 import { Badge, Card, DataTable, Empty, PageHeader, Pager, Tabs } from "@/components/ui";
 import { date, dateTime, ITEM_TYPE, money, MOVEMENT, qty, words } from "@/lib/format";
 import { list } from "@/lib/list";
-import { itemOptions, storeOptions } from "@/lib/pickers";
+import { bagSizes, itemOptions, storeOptions } from "@/lib/pickers";
 import { can, requireMe } from "@/lib/session";
 import type { Row, SearchParams } from "@/lib/types";
 import { adjustFields } from "../fields";
 export const metadata: Metadata = { title: "Stock changes" };
 export default async function Page({ searchParams }: { searchParams: SearchParams }) {
-  const me = await requireMe("inventory.view", "inventory.adjust"), sp = await searchParams, hist = sp.tab === "history", cost = can(me, "costs.view"), adj = can(me, "inventory.adjust"), [items, stores] = await Promise.all([itemOptions(), storeOptions()]);
-  const r = hist ? await list("v_movements", sp, { search: ["item", "reason", "lot_number"], filters: ["movement_type", "item_type"], order: "id", dateCol: "movement_date" }) : await list("v_adjustments", sp, { search: ["item", "adjustment_no", "reason"], filters: ["status", "kind"], order: "created_at", dateCol: "adjustment_date" }), form = { action: "adjustment_create" as const, fields: adjustFields(me.today, stores, cost, undefined, [], items), submit: "Submit", success: "Stock change submitted.", label: "Stock change" };
+  const me = await requireMe("inventory.view", "inventory.adjust"), sp = await searchParams, hist = sp.tab === "history", cost = can(me, "costs.view"), adj = can(me, "inventory.adjust"), [items, stores, b] = await Promise.all([itemOptions(), storeOptions(), bagSizes()]);
+  const r = hist ? await list("v_movements", sp, { search: ["item", "reason", "lot_number"], filters: ["movement_type", "item_type"], order: "id", dateCol: "movement_date" }) : await list("v_adjustments", sp, { search: ["item", "adjustment_no", "reason"], filters: ["status", "kind"], order: "created_at", dateCol: "adjustment_date" }), form = { action: "adjustment_create" as const, fields: adjustFields(me.today, stores, cost, undefined, [], items).flatMap((f) => (f.name === "quantity" && b.unit ? [{ name: "unit_id", label: "Counted in", type: "select" as const, options: [{ value: b.unit, label: "Bags" }], placeholder: "Its own unit (kg, litres or pieces)" }, f] : f.name === "unit_cost" ? [{ ...f, label: "Price of one" }] : [f])), submit: "Submit", success: "Stock change submitted.", label: "Stock change" };
   if (sp.new && adj) return <><PageHeader title="Report damaged stock" sub="A manager will check this before stock changes." back={{ href: "/home", label: "Home" }} /><div className="card max-w-xl p-4 sm:p-5"><ActionForm {...form} to="/inventory/adjustments" /></div></>;
   return <><PageHeader title="Stock changes" sub="Damage, corrections and transfers. Balances are never edited directly." actions={adj && <>{stores.length > 1 && <Link href="/inventory/transfer" className="btn btn-plain">Move between stores</Link>}<ActionButton button="Record a change" icon="plus" variant="btn-primary" {...form} /></>} />
     <Tabs active={hist ? "history" : "changes"} items={[{ key: "changes", label: "Changes", href: "?" }, { key: "history", label: "All stock movements", href: "?tab=history" }]} />

@@ -30,3 +30,11 @@ describe("request validation", () => {
   });
   it("only safe actions can wait on a phone; money and approvals never can", () => { expect(OFFLINE_ACTIONS.filter((a) => /pay|decide|money|invoice|staff|role|settings|price/.test(a))).toEqual([]); });
 });
+
+describe("prices that look wrong", () => {
+  it("catches the price of all the bags typed for one kilogram, and leaves normal prices alone", async () => {
+    const { oddPrice } = await import("../../lib/calc"), { bags } = await import("../../lib/format");
+    expect(oddPrice(500000, "kg")).toContain("too high"); expect(oddPrice(1000, "kg")).toBeNull(); expect(oddPrice(500000, "pcs")).toBeNull(); expect(oddPrice(50000, "kg", 1000)).toContain("about"); expect(oddPrice(1400, "kg", 1000)).toBeNull(); expect(oddPrice(20, "kg", 1000)).toContain("about");
+    expect(bags(500, 50, "kg")).toBe("10 bags (500 kg)"); expect(bags(475, 50, "kg")).toBe("9 bags and 25 kg (475 kg)"); expect(bags(50, 50, "kg")).toBe("1 bag (50 kg)"); expect(bags(30, 50, "kg")).toBe("30 kg"); expect(bags(30, undefined, "kg")).toBe("30 kg");
+  });
+});

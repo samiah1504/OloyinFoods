@@ -12,6 +12,8 @@ export function Field({ label, hint, required, children, className = "" }: { lab
   return <div className={`min-w-0 ${className}`}><label htmlFor={id} className="mb-1.5 block text-sm font-medium">{label}{!required && <span className="font-normal text-ink-2"> (optional)</span>}</label>{children(id)}{hint && <p className="mt-1 text-sm text-ink-2">{hint}</p>}</div>;
 }
 export function ErrorText({ children }: { children?: ReactNode }) { return children ? <p role="alert" className="rounded-md bg-bad-bg px-3 py-2.5 text-sm text-bad">{children}</p> : null; }
+/** A figure that looks wrong. Nothing is saved until it is changed or confirmed. */
+export const Ask = ({ message, onYes }: { message: string | null; onYes: () => void }) => message ? <div role="alert" className="rounded-md bg-mango-100 px-3 py-3 text-sm"><p className="font-medium">{message}</p><button type="button" className="btn btn-plain mt-3" onClick={onYes}>It is right, save it</button></div> : null;
 const quiet = () => () => {};
 /** False until the page's scripts are running. A form sent before then would only reload the page and lose what was typed. */
 export const useReady = () => useSyncExternalStore(quiet, () => true, () => false);
@@ -62,14 +64,16 @@ export type FormProps = {
   /** wording of the button that goes ahead after a warning */ confirmLabel?: string;
 };
 
-export function ActionForm({ action, fields, fixed = {}, submit, success, danger, to, nest, label, confirmLabel, onDone, onCancel, check, after }: FormProps & { onDone?: () => void; onCancel?: () => void; check?: (v: Values) => string | null; after?: (saved: Record<string, unknown>, v: Values) => Promise<void> }) {
+export function ActionForm({ action, fields, fixed = {}, submit, success, danger, to, nest, label, confirmLabel, onDone, onCancel, check, after, warn, preview }: FormProps & { /** something that looks wrong but may be right: asks once before saving */ warn?: (v: Values) => string | null; preview?: (v: Values) => ReactNode; onDone?: () => void; onCancel?: () => void; check?: (v: Values) => string | null; after?: (saved: Record<string, unknown>, v: Values) => Promise<void> }) {
   const initial = () => Object.fromEntries(fields.map((f) => [f.name, f.type === "check" ? Boolean(f.value) : f.value === null || f.value === undefined ? "" : String(f.value)])) as Record<string, string | boolean>;
-  const [v, setV] = useState(initial), [files, setFiles] = useState<File[]>([]);
+  // a field that appears after the form has opened starts with its own default
+  const [typed, setV] = useState(initial), v = { ...initial(), ...typed }, [files, setFiles] = useState<File[]>([]);
   const { run, busy, error: failed } = useAction(action), router = useRouter(), [wrong, setWrong] = useState<string | null>(null), error = wrong ? { message: wrong, code: "" } : failed;
-  const set = (k: string, x: string | boolean) => setV((s) => ({ ...s, [k]: x }));
+  const [ask, setAsk] = useState<string | null>(null), set = (k: string, x: string | boolean) => { setAsk(null); setV((s) => ({ ...s, [k]: x })); };
   const shown = fields.filter((f) => !f.showIf || f.showIf.in.includes(String(v[f.showIf.field])));
-  const go = async (extra: Record<string, unknown> = {}) => {
+  const go = async (extra: Record<string, unknown> = {}, sure = false) => {
     const bad = check?.(v) ?? null; setWrong(bad); if (bad) return;
+    const odd = sure ? null : (warn?.(v) ?? null); setAsk(odd); if (odd) return;
     const data = Object.fromEntries(shown.filter((f) => f.type !== "files" && !f.extra).map((f) => [f.name, f.type === "number" || f.type === "money" ? (v[f.name] === "" ? null : Number(v[f.name])) : v[f.name]]));
     await run(nest ? { ...fixed, data: { ...(fixed.data as object), ...data } } : { ...fixed, ...data, ...extra }, { success, files, label: label ?? submit, onDone: async (d) => { await after?.(d, v); if (to) router.push(to.replace(/\{(\w+)\}/, (_, k) => String(d[k]))); else setV(initial()); setFiles([]); onDone?.(); }, onQueued: () => { setV(initial()); setFiles([]); onDone?.(); } });
   };
@@ -86,7 +90,7 @@ export function ActionForm({ action, fields, fixed = {}, submit, success, danger
         : <input id={id} className="input" type={f.type ?? "text"} required={f.required} value={s} placeholder={f.placeholder} onChange={(e) => set(f.name, e.target.value)} />}</Field></Fragment>;
     })}
     <div className="space-y-3 sm:col-span-2">
-      <ErrorText>{error?.message}</ErrorText>
+      {preview?.(v)}<Ask message={ask} onYes={() => void go({}, true)} /><ErrorText>{error?.message}</ErrorText>
       {error?.code === "duplicate" && <button type="button" className="btn btn-plain" onClick={() => go({ confirm_duplicate: true })}>{confirmLabel ?? "It is a different one, submit anyway"}</button>}
       <div className="flex flex-wrap gap-2"><Submit busy={busy} className={danger ? "btn-danger" : "btn-primary"}>{submit}</Submit>{onCancel && <button type="button" className="btn btn-quiet" onClick={onCancel}>Close</button>}</div>
     </div>

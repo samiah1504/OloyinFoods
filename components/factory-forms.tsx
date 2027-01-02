@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { round2, toNum } from "@/lib/calc";
-import { money, qty } from "@/lib/format";
+import { bags as bags2, money, qty } from "@/lib/format";
 import type { Option, Row } from "@/lib/types";
 import { useAction } from "@/lib/use-action";
 import { Dialog, ErrorText, Field, Files, NumberInput, Picker, Submit } from "./forms";
@@ -30,6 +30,7 @@ export function RunForm({ product: p, lots, workers, machines, stores, mats, tod
   const [h, setH] = useState({ stage: begin.id as string, total: "", bag: size(begin), lot: "", asset_id: "", started_on: today, notes: "", warehouse_id: stores[0]?.value ?? "" }), [bags, setBags] = useState(counts(begin)), [wrong, setWrong] = useState("");
   const W = useLines(() => ({ k: uid(), worker_id: "", amount: "" })), M = useLines(() => ({ k: uid(), item_id: "", quantity: "" }), []), { run, busy, error } = useAction("run_start"), router = useRouter(), s = (k: keyof typeof h) => (v: string) => setH((x) => ({ ...x, [k]: v }));
   const st = (p.stages as Row[]).find((x) => x.id === h.stage)!, open = lots.filter((l) => st.inputs.includes(l.item_id) && l.warehouse_id === h.warehouse_id), lot = open.find((l) => l.id === h.lot), unit = (lot ?? open[0])?.unit ?? p.raw_unit ?? p.unit, free = lot ? Number(lot.available) : open.filter((l) => l.item_id === open[0]?.item_id).reduce((t, l) => t + Number(l.available), 0);
+  const bagHolds = sizes.items[(lot ?? open[0])?.item_id] ?? (bags ? toNum(h.bag) : 0);
   const total = toNum(h.total), each = bags ? toNum(h.bag) : 1, need = total * each, one = W.l.length === 1, given = one && W.l[0].amount === "" ? total : W.l.reduce((t, x) => t + toNum(x.amount), 0), left = Math.round((total - given) * 1e4) / 1e4, say = (v: number) => (bags ? `${qty(v)} ${v === 1 ? "bag" : "bags"}` : qty(v, unit));
   const share = () => W.setL((l) => { const part = bags ? Math.floor(total / l.length) : Math.floor((total / l.length) * 100) / 100, rest = bags ? total - part * l.length : 0; return l.map((x, i) => ({ ...x, amount: String(bags ? part + (i < rest ? 1 : 0) : i === l.length - 1 ? Math.round((total - part * (l.length - 1)) * 1e4) / 1e4 : part) })); });
   const save = () => {
@@ -37,10 +38,10 @@ export function RunForm({ product: p, lots, workers, machines, stores, mats, tod
     setWrong(""); void run({ stage_id: h.stage, lot_id: lot?.lot_id, input_item_id: (lot ?? open[0])?.item_id, warehouse_id: h.warehouse_id, started_on: h.started_on, asset_id: h.asset_id, notes: h.notes, bag_size: bags ? each : null, shares: W.l.map((x) => ({ worker_id: x.worker_id, amount: x.amount === "" ? total : Number(x.amount) })), materials: matList(M.l) }, { success: "Production started.", onDone: (d) => router.push(`/production/runs/${d.id}`) });
   };
   return <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save(); }}>
-    <Section title="How much are you bringing out?" sub={`${qty(free, unit)} available in this store.`}><div className="grid gap-4 sm:grid-cols-2">
+    <Section title="How much are you bringing out?" sub={`${bags2(free, bagHolds, unit)} available in this store.`}><div className="grid gap-4 sm:grid-cols-2">
       {p.stages.length > 1 && <Sel label="Work" required blank={null} value={h.stage} onChange={(v) => { const x = (p.stages as Row[]).find((q) => q.id === v)!; setH((q) => ({ ...q, stage: v, lot: "", bag: size(x) })); setBags(counts(x)); }} options={p.stages.map((x: Row) => ({ value: x.id, label: `${x.seq}. ${x.name}` }))} className="sm:col-span-2" />}
       <Sel label="Count it in" required blank={null} value={bags ? "bags" : "unit"} onChange={(v) => setBags(v === "bags")} options={[{ value: "bags", label: "Bags" }, { value: "unit", label: unit }]} className="sm:col-span-2" />
-      <Num label={bags ? "How many bags?" : `How much? (${unit})`} required value={h.total} onChange={s("total")} hint={need > free ? <span className="text-bad">Only {qty(free, unit)} is available.</span> : bags && need > 0 ? `${qty(need, unit)} in all.` : undefined} />
+      <Num label={bags ? "How many bags?" : `How much? (${unit})`} required value={h.total} onChange={s("total")} hint={need > free ? <span className="text-bad">Only {bags2(free, bagHolds, unit)} is available.</span> : bags && need > 0 ? `${qty(need, unit)} in all.` : undefined} />
       {bags && <Num label={`Weight of one bag (${unit})`} required value={h.bag} onChange={s("bag")} />}
     </div></Section>
     <Section title={st.needs_worker ? "Who is working?" : "Who is working? (optional)"} sub={bags && st.one_at_a_time ? "Each worker starts one bag. When it is finished, their next one opens." : undefined}>

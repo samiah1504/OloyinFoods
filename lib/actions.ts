@@ -42,6 +42,7 @@ export const ACTIONS = {
   purchase_decide: decide, purchase_cancel: withReason, receipt_reverse: withReason, purchase_payment_void: withReason,
   purchase_receive: z.object({ purchase_id: id, warehouse_id: id, receipt_date: oday, note: opt, items: lines({ purchase_item_id: id, quantity: onum }) }),
   purchase_pay: z.object({ purchase_id: id, ...pay }),
+  opening_correct: z.object({ id, quantity: pos, unit_id: oid, unit_cost: num, reason }),
   adjustment_create: z.object({ item_id: id, warehouse_id: id, lot_id: oid, unit_id: oid, kind: z.enum(["opening", "increase", "decrease", "damage", "expired"]), quantity: pos, unit_cost: onum, expiry_date: oday, adjustment_date: oday, reason, attachments: files }),
   adjustment_decide: decide,
   stock_transfer: z.object({ from_warehouse_id: id, to_warehouse_id: id, transfer_date: oday, note: opt, items: lines({ item_id: id, quantity: pos }).min(1, "Add at least one item.") }),

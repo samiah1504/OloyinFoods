@@ -2,12 +2,13 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { lineTotal, marginOf, markupOf, orderTotal, round2, suggestPrice, toNum } from "@/lib/calc";
+import { lineTotal, marginOf, markupOf, oddPrice, orderTotal, round2, suggestPrice, toNum } from "@/lib/calc";
 import { customerFields } from "@/lib/customer-fields";
-import { money, pct, qty } from "@/lib/format";
+import { bags, money, pct, qty } from "@/lib/format";
+import { send } from "@/lib/offline";
 import type { Option } from "@/lib/types";
 import { useAction } from "@/lib/use-action";
-import { ActionButton, ErrorText, Field, Files, NumberInput, Picker, Submit, useReady } from "./forms";
+import { ActionButton, Ask, ErrorText, Field, Files, NumberInput, Picker, Submit, useReady } from "./forms";
 
 const uid = () => crypto.randomUUID();
 const n = (v: string) => (v === "" ? null : Number(v));
@@ -19,16 +20,23 @@ export const Rm = ({ onClick, label }: { onClick: () => void; label: string }) =
 export const Add = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => <button type="button" onClick={onClick} className="btn btn-plain mt-3"><Plus className="size-4" aria-hidden />{children}</button>;
 export const useLines = <T extends { k: string }>(make: () => T, start: T[] = [make()]) => { const [l, setL] = useState<T[]>(start); return { l, setL, add: () => setL((s) => [...s, make()]), rm: (k: string) => setL((s) => s.filter((x) => x.k !== k)), set: (k: string, p: Partial<T>) => setL((s) => s.map((x) => (x.k === k ? { ...x, ...p } : x))) }; };
 
-export type ItemOpt = Option & { type: string; unit_id: string; unit: string; available: number };
+export type ItemOpt = Option & { type: string; unit_id: string; unit: string; available: number; /** what one bag holds */ bag?: number; /** average cost so far */ last?: number };
 
 // ---------------------------------------------------------------- Purchase
 export function PurchaseForm({ suppliers, items, units, assetCats, today, canAddSupplier }: { suppliers: Option[]; items: ItemOpt[]; units: Option[]; assetCats: Option[]; today: string; canAddSupplier: boolean }) {
-  const mk = () => ({ k: uid(), line_type: "stock", item_id: "", description: "", asset_category_id: "", unit_id: "", quantity: "", unit_price: "" });
+  const mk = () => ({ k: uid(), line_type: "stock", item_id: "", description: "", asset_category_id: "", unit_id: "", quantity: "", unit_price: "", bag_size: "" });
   const L = useLines(mk), [h, setH] = useState({ supplier_id: "", purchase_date: today, expected_date: "", supplier_invoice_no: "", notes: "", transport_cost: "", additional_cost: "" }), [files, setFiles] = useState<File[]>([]);
   const { run, busy, error } = useAction("purchase_create"), router = useRouter();
+  const [ask, setAsk] = useState<string | null>(null), [wrong, setWrong] = useState(""), [known, setKnown] = useState<Record<string, number>>({}), bagUnit = units.find((u) => /^bag$/i.test(u.label))?.value;
+  const holds = (x: (typeof L.l)[number]) => { const it = items.find((o) => o.value === x.item_id); return !it || x.line_type !== "stock" ? 0 : x.unit_id === it.unit_id ? 1 : x.unit_id === bagUnit ? it.bag ?? known[it.value] ?? toNum(x.bag_size) : 0; };
+  const save = async (sure = false) => {
+    const odd = sure ? null : L.l.map((x) => { const it = items.find((o) => o.value === x.item_id), h = holds(x), m = it && h ? oddPrice(toNum(x.unit_price) / h, it.unit, it.last) : null; return m && `${it!.label}: ${m}`; }).find(Boolean) ?? null; setAsk(odd); setWrong(""); if (odd) return;
+    const sent = { ...known }; for (const x of L.l) { const it = items.find((o) => o.value === x.item_id); if (x.line_type === "stock" && it && x.unit_id === bagUnit && it.unit_id !== bagUnit && !it.bag && !sent[it.value]) { const r = await send("master_save", { entity: "item_unit_conversions", data: { item_id: it.value, unit_id: bagUnit, factor: Number(x.bag_size) } }, uid()).catch(() => null); if (!r?.ok) return setWrong(r ? `The bag size of ${it.label} was not saved: ${r.error}` : "No internet connection. Nothing was saved."); sent[it.value] = Number(x.bag_size); setKnown({ ...sent }); } }
+    void run({ ...h, transport_cost: n(h.transport_cost), additional_cost: n(h.additional_cost), items: L.l.map(({ line_type, item_id, description, asset_category_id, unit_id, quantity, unit_price }) => ({ line_type, item_id, description, asset_category_id, unit_id, quantity: Number(quantity), unit_price: Number(unit_price) })) }, { files, success: "Purchase recorded.", refresh: false, onDone: (d) => router.push(`/purchases/${d.id}`) });
+  };
   const sub = round2(L.l.reduce((s, x) => s + round2(toNum(x.quantity) * toNum(x.unit_price)), 0)), extra = toNum(h.transport_cost) + toNum(h.additional_cost);
   const s = (k: keyof typeof h) => (v: string) => setH((x) => ({ ...x, [k]: v }));
-  return <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void run({ ...h, transport_cost: n(h.transport_cost), additional_cost: n(h.additional_cost), items: L.l.map(({ line_type, item_id, description, asset_category_id, unit_id, quantity, unit_price }) => ({ line_type, item_id, description, asset_category_id, unit_id, quantity: Number(quantity), unit_price: Number(unit_price) })) }, { files, success: "Purchase recorded.", refresh: false, onDone: (d) => router.push(`/purchases/${d.id}`) }); }}>
+  return <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void save(); }} onChange={() => setAsk(null)}>
     <Section title="Supplier"><div className="grid gap-4 sm:grid-cols-2">
       <div><Field label="Supplier" required>{(id) => <Picker id={id} options={suppliers} value={h.supplier_id} onChange={s("supplier_id")} placeholder="Search suppliers" />}</Field>{canAddSupplier && <div className="mt-2"><ActionButton button="New supplier" icon="plus" variant="btn-quiet px-2" action="master_save" nest fixed={{ entity: "suppliers" }} submit="Add supplier" success="Supplier added. Choose them from the list." fields={[{ name: "name", label: "Name", required: true }, { name: "phone", label: "Phone", type: "tel", half: true }, { name: "items_supplied", label: "What they supply", half: true }, { name: "address", label: "Address" }]} /></div>}</div>
       <Txt label="Purchase date" type="date" required value={h.purchase_date} onChange={s("purchase_date")} /><Txt label="Supplier invoice number" value={h.supplier_invoice_no} onChange={s("supplier_invoice_no")} hint="Stops the same invoice being entered twice." /><Txt label="Expected delivery" type="date" value={h.expected_date} onChange={s("expected_date")} />
@@ -37,15 +45,16 @@ export function PurchaseForm({ suppliers, items, units, assetCats, today, canAdd
       const it = items.find((o) => o.value === x.item_id), q = toNum(x.quantity), tot = round2(q * toNum(x.unit_price)), landed = sub > 0 && q > 0 ? (tot + (extra * tot) / sub) / q : 0;
       return <li key={x.k} className="grid grid-cols-2 gap-3 border-b pb-4 last:border-0 last:pb-0 lg:grid-cols-[9rem_minmax(12rem,1fr)_7rem_8rem_9rem_auto] lg:items-end">
         <Sel label="Type" required blank={null} value={x.line_type} onChange={(v) => L.set(x.k, { ...mk(), k: x.k, line_type: v, quantity: x.quantity, unit_price: x.unit_price })} options={[{ value: "stock", label: "Stock item" }, { value: "asset", label: "Equipment" }, { value: "expense", label: "Other supply" }]} />
-        {x.line_type === "stock" ? <Field label="Item" required className="col-span-2 row-start-1 lg:col-span-1 lg:row-auto">{(id) => <Picker id={id} options={items} value={x.item_id} onChange={(v) => L.set(x.k, { item_id: v, unit_id: items.find((o) => o.value === v)?.unit_id ?? "" })} placeholder="Search items" />}</Field> : <Txt label="Description" required className="col-span-2 row-start-1 lg:col-span-1 lg:row-auto" value={x.description} onChange={(v) => L.set(x.k, { description: v })} />}
+        {x.line_type === "stock" ? <Field label="Item" required className="col-span-2 row-start-1 lg:col-span-1 lg:row-auto">{(id) => <Picker id={id} options={items} value={x.item_id} onChange={(v) => { const o = items.find((q) => q.value === v); L.set(x.k, { item_id: v, unit_id: o?.bag && bagUnit ? bagUnit : o?.unit_id ?? "", bag_size: "" }); }} placeholder="Search items" />}</Field> : <Txt label="Description" required className="col-span-2 row-start-1 lg:col-span-1 lg:row-auto" value={x.description} onChange={(v) => L.set(x.k, { description: v })} />}
         {x.line_type === "asset" ? <Sel label="Category" value={x.asset_category_id} onChange={(v) => L.set(x.k, { asset_category_id: v })} options={assetCats} /> : <Sel label="Unit" value={x.unit_id} onChange={(v) => L.set(x.k, { unit_id: v })} options={units} />}
-        <Num label="Quantity" required value={x.quantity} onChange={(v) => L.set(x.k, { quantity: v })} /><Num label="Price per unit" money required value={x.unit_price} onChange={(v) => L.set(x.k, { unit_price: v })} />
+        <Num label="Quantity" required value={x.quantity} onChange={(v) => L.set(x.k, { quantity: v })} /><Num label={x.unit_id && x.unit_id === bagUnit ? "Price of one bag" : "Price per unit"} money required value={x.unit_price} onChange={(v) => L.set(x.k, { unit_price: v })} />
         <div className="flex items-end justify-end">{L.l.length > 1 && <Rm label={`Remove line ${i + 1}`} onClick={() => L.rm(x.k)} />}</div>
-        <p className="num col-span-full text-sm text-ink-2">Line total <b className="text-ink">{money(tot)}</b>{landed > 0 && <>, true cost <b className="text-ink">{money(landed)}</b> per {it && x.unit_id === it.unit_id ? it.unit : "unit"}{extra > 0 ? " with transport" : ""}</>}</p>
+        {it && x.line_type === "stock" && x.unit_id === bagUnit && it.unit_id !== bagUnit && !it.bag && !known[it.value] && <Num className="col-span-full max-w-xs" label={`How many ${it.unit} in one bag?`} required value={x.bag_size} onChange={(v) => L.set(x.k, { bag_size: v })} hint="The app remembers this for next time." />}
+        <p className="num col-span-full text-sm text-ink-2">{it && holds(x) > 1 && q > 0 && <>{bags(q * holds(x), holds(x), it.unit)}{toNum(x.unit_price) > 0 && `, ${money(toNum(x.unit_price) / holds(x))} per ${it.unit}`}. </>}Line total <b className="text-ink">{money(tot)}</b>{landed > 0 && <>, true cost <b className="text-ink">{money(landed)}</b> per {it && x.unit_id === it.unit_id ? it.unit : "unit"}{extra > 0 ? " with transport" : ""}</>}</p>
       </li>;
     })}</ul><Add onClick={L.add}>Add another item</Add></Section>
     <Section title="Other costs" sub="These are shared across the items by value, so stock carries its true cost."><div className="grid gap-4 sm:grid-cols-2"><Num label="Transport" money value={h.transport_cost} onChange={s("transport_cost")} /><Num label="Other costs (loading, levies)" money value={h.additional_cost} onChange={s("additional_cost")} /><Txt label="Notes" className="sm:col-span-2" value={h.notes} onChange={s("notes")} /></div><div className="mt-4"><Files files={files} onChange={setFiles} /></div></Section>
-    <div className="card sticky bottom-20 z-10 flex flex-wrap items-center justify-between gap-4 p-4 lg:bottom-4"><div><div className="text-sm text-ink-2">Total</div><div className="num text-xl font-bold">{money(sub + extra)}</div></div><Submit busy={busy}>Save purchase</Submit><div className="w-full empty:hidden"><ErrorText>{error?.message}</ErrorText></div></div>
+    <div className="card sticky bottom-20 z-10 flex flex-wrap items-center justify-between gap-4 p-4 lg:bottom-4"><div><div className="text-sm text-ink-2">Total</div><div className="num text-xl font-bold">{money(sub + extra)}</div></div><Submit busy={busy}>Save purchase</Submit><div className="w-full space-y-2 empty:hidden"><Ask message={ask} onYes={() => void save(true)} /><ErrorText>{wrong || error?.message}</ErrorText></div></div>
   </form>;
 }
 

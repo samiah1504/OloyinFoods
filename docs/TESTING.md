@@ -4,8 +4,8 @@ Run on 2 January 2027 against a production build and a local Supabase (Postgres 
 
 | Check | Result |
 |---|---|
-| Database workflow, security and integrity tests, and unit tests (`npm test`) | 84 of 84 passed |
-| Browser tests (`npm run test:e2e`) | 36 of 36 passed |
+| Database workflow, security and integrity tests, and unit tests (`npm test`) | 89 of 89 passed |
+| Browser tests (`npm run test:e2e`) | 37 of 37 passed |
 | Page crawl before the factory update: owner and all 8 demo staff roles, desktop or phone width | About 60 to 95 pages per role. No errors, broken pages or sideways scrolling |
 | Types, lint, production build | Clean |
 | Known vulnerabilities (`npm audit`) | 0 |

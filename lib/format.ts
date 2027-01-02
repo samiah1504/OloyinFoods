@@ -14,6 +14,12 @@ export const moneyShort = (v: number) => {
   return `${s}₦${Math.round(a)}`;
 };
 export const qty = (v: N, unit?: string | null) => (v === null || v === undefined ? "–" : q4.format(Number(v)) + (unit ? ` ${unit}` : ""));
+/** Stock bought by the bag, said both ways: "10 bags (500 kg)". Without a bag size it is the plain quantity. */
+export const bags = (v: N, size?: number | null, unit?: string | null) => {
+  const q = Number(v ?? 0); if (v === null || v === undefined || !size || q < size) return qty(v, unit);
+  const whole = Math.floor(q / size + 1e-6), rest = Math.max(0, Math.round((q - whole * size) * 1e4) / 1e4);
+  return `${qty(whole)} ${whole === 1 ? "bag" : "bags"}${rest ? ` and ${qty(rest, unit)}` : ""} (${qty(q, unit)})`;
+};
 export const pct = (v: N) => (v === null || v === undefined ? "–" : `${+Number(v).toFixed(1)}%`);
 export const date = (v: string | null | undefined) => (v ? new Date(v.length === 10 ? v + "T12:00:00Z" : v).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" }) : "–");
 export const dateTime = (v: string | null | undefined) => (v ? new Date(v).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" }) : "–");
