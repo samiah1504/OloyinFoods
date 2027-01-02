@@ -31,6 +31,8 @@ const sale = {
 };
 const delivery = { delivery_name: opt, delivery_phone: opt, delivery_address: opt, delivery_state: opt, delivery_country: opt, delivery_note: opt, expected_delivery: oday, warehouse_id: oid };
 const scalar = z.union([z.string().max(4000), z.number(), z.boolean(), z.null()]);
+const used = lines({ item_id: id, quantity: pos, unit_id: oid });
+const custom = z.record(z.string(), scalar).optional();
 
 export const ACTIONS = {
   master_save: z.object({ entity: text, id: oid, data: z.record(z.string(), scalar) }),
@@ -51,7 +53,22 @@ export const ACTIONS = {
   batch_expense_add: cost.extend({ batch_id: id }), batch_expense_remove: z.object({ batch_id: id, id }),
   batch_submit: z.object({ batch_id: id, outputs: lines({ id, actual_qty: num, expiry_date: oday, cost_share_pct: onum }), wastage_kg: onum, wastage_reason: opt, attachments: files }),
   batch_decide: decide, batch_cancel: withReason,
-  price_save: z.object({ item_id: id, price_list_id: id, method: z.enum(["markup", "margin", "manual"]), pct: onum, price: onum, note: opt, components: lines({ name: text.min(1, "Name every cost."), amount: num }) }),
+  process_type_save: z.object({ id: oid, name: text.min(2), kind: z.enum(["processing", "packing"]).optional(), one_at_a_time: bool, needs_worker: bool, needs_equipment: bool, multi_day: bool, records_loss: bool, uses_consumables: bool, may_gain: bool, is_active: bool, fields: lines({ key: opt, label: text.min(1, "Name every box."), type: z.enum(["text", "number", "check"]), required: bool }) }),
+  product_save: z.object({ id: oid, name: text.min(2, "Enter the product name."), category_id: oid, raw_item_id: oid, raw_name: opt, unit_id: oid, expected_yield_pct: onum, packing_type_id: oid, packing_needs_approval: bool, notes: opt, is_active: bool, attachments: files,
+    stages: lines({ id: oid, process_type_id: id, name: opt, output_item_id: oid, output_name: opt, is_optional: bool, multi_day: bool, needs_worker: bool, needs_equipment: bool, records_loss: bool, stock_daily: bool, needs_approval: bool, expected_yield_pct: onum, max_days: onum }) }),
+  job_start: z.object({ stage_id: id, worker_id: oid, asset_id: oid, lot_id: oid, input_item_id: oid, quantity: pos, unit_id: oid, bag_ref: opt, warehouse_id: id, started_on: oday, notes: opt, materials: used.optional() }),
+  job_entry: z.object({ job_id: id, entry_date: oday, staff_id: oid, asset_id: oid, input_qty: onum, output_qty: onum, loss_qty: onum, custom, note: opt, materials: used.optional() }), job_entry_void: withReason,
+  job_material_add: z.object({ job_id: id, item_id: id, quantity: pos, unit_id: oid, used_on: oday }), job_cost_add: z.object({ job_ids: z.array(id).min(1, "Choose at least one bag."), kind: z.enum(["processing", "transport", "other"]).optional(), description: text.min(2, "Say what the cost was for."), amount: pos, account_id: oid, cost_date: oday }),
+  job_finish: z.object({ id, completed_on: oday, leftover_qty: onum, loss_note: opt, custom, confirm_duplicate: bool }), job_decide: decide, job_cancel: withReason,
+  container_save: z.object({ id: oid, warehouse_id: oid, kind: text.min(2), ref: text.min(1), location: opt, is_active: bool }), storage_put: z.object({ lot_id: id, container_id: id, quantity: pos, stored_on: oday, note: opt }), storage_take: withId,
+  packing_record: z.object({ kind: z.enum(["pack", "repack"]).optional(), product_id: id, source_lot_id: oid, warehouse_id: id, to_warehouse_id: oid, container_id: oid, pack_date: oday, staff_id: oid, wastage_qty: onum, wastage_reason: opt, recovered_qty: onum, notes: opt, custom, attachments: files,
+    lines: lines({ item_id: id, packs: pos, expiry_date: oday }).min(1, "Enter the number of packs made."), opened: lines({ item_id: id, lot_id: oid, packs: pos }).optional(), materials: lines({ item_id: id, quantity: num }).optional() }),
+  packing_decide: decide, packing_reverse: withReason,
+  pack_save: z.object({ id: oid, product_id: oid, item_id: oid, name: opt, quantity: pos, unit_id: oid, packaging_cost: onum, min_price: onum, reorder_level: onum, shelf_life_days: onum, is_active: bool, other_costs: lines({ name: text.min(1, "Name every cost."), amount: num }), materials: lines({ item_id: id, quantity: pos }).optional() }),
+  prices_save: z.object({ note: opt, confirm_duplicate: bool, items: lines({ item_id: id, price_list_id: id, price: onum }) }),
+  standard_cost_approve: z.object({ product_id: id, method: z.enum(["last_month", "last_30", "last_60", "period", "manual"]), from_date: oday, to_date: oday, unit_cost: onum, seen_cost: onum, note: opt }),
+  writedown_create: z.object({ item_id: id, unit_value: num, writedown_date: oday, reason }), writedown_decide: decide,
+  price_save: z.object({ item_id: id, price_list_id: id, method: z.enum(["markup", "margin", "manual"]), pct: onum, price: onum, note: opt, confirm_duplicate: bool, components: lines({ name: text.min(1, "Name every cost."), amount: num }) }),
   order_create: z.object({ ...sale, ...delivery, order_date: oday }), order_confirm: withId, order_status: z.object({ id, status: z.enum(["processing", "ready", "delivered"]) }), order_cancel: withReason,
   order_dispatch: z.object({ id, dispatch_date: oday, driver: opt, vehicle: opt, tracking_no: opt, note: opt, items: lines({ order_item_id: id, quantity: onum }).optional() }),
   order_return: z.object({ id, reason, restock: bool, return_date: oday, items: lines({ order_item_id: id, quantity: onum }) }),
@@ -79,7 +96,7 @@ export const ACTIONS = {
 export type ActionName = keyof typeof ACTIONS;
 
 /** Safe to queue on the phone: they are drafts, requests, or are re-checked for stock when they sync. */
-export const OFFLINE_ACTIONS: ActionName[] = ["expense_create", "adjustment_create", "batch_create", "order_create"];
+export const OFFLINE_ACTIONS: ActionName[] = ["expense_create", "adjustment_create", "batch_create", "order_create", "job_entry"];
 
 export function validate(name: string, payload: unknown): { data: Record<string, unknown> } | { error: string } {
   if (!Object.hasOwn(ACTIONS, name)) return { error: "Unknown action." };

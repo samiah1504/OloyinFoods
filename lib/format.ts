@@ -23,9 +23,9 @@ export const words = (v: string | null | undefined) => (v ? (v.charAt(0).toUpper
 export const MOVEMENT: Record<string, string> = {
   opening: "Opening stock", purchase_receipt: "Delivery received", receipt_reversal: "Delivery reversed", production_issue: "Used in production", production_return: "Returned from production",
   production_output: "Produced", production_reversal: "Production reversed", sale_dispatch: "Sold", sale_return: "Customer return", transfer_out: "Moved out", transfer_in: "Moved in",
-  adjustment_in: "Added", adjustment_out: "Removed", damage: "Damaged", expiry: "Expired", count_in: "Count correction (up)", count_out: "Count correction (down)",
+  adjustment_in: "Added", adjustment_out: "Removed", damage: "Damaged", expiry: "Expired", count_in: "Count correction (up)", count_out: "Count correction (down)", packing_issue: "Used in packing", packing_output: "Packed", packing_reversal: "Packing reversed", cost_adjustment: "Cost updated", write_down: "Value written down",
 };
-export const ITEM_TYPE: Record<string, string> = { raw_material: "Raw material", packaging: "Packaging", finished_good: "Finished product", supply: "Supply" };
+export const ITEM_TYPE: Record<string, string> = { raw_material: "Raw material", packaging: "Packaging", finished_good: "Finished product", supply: "Supply", processed: "Processed stock" };
 export const TREATMENT: Record<string, string> = { operating: "Operating expense", production: "Already counted in a batch", purchase: "Pays for a purchase" };
 
 /** Date ranges used by the dashboard and reports. */

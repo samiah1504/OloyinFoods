@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PriceButton } from "@/components/factory-forms";
+import { Filters } from "@/components/filters";
+import { Badge, Card, Empty, Notice, PageHeader } from "@/components/ui";
+import { money, pct, qty } from "@/lib/format";
+import { one, rows } from "@/lib/list";
+import { can, requireMe } from "@/lib/session";
+import type { Row, SearchParams } from "@/lib/types";
+export const metadata: Metadata = { title: "Prices" };
+/** Cost the price is judged against: what the packs in the store cost, or what one costs now, whichever is more. */
+const ref = (k: Row) => Math.max(Number(k.total_cost ?? 0), Number(k.stock_cost ?? 0));
+export default async function Page({ searchParams }: { searchParams: SearchParams }) {
+  const me = await requireMe("pricing.view", "pricing.manage", "costs.view"), sp = await searchParams, cost = can(me, "costs.view"), edit = can(me, "pricing.manage"), [products, packs, lists, old] = await Promise.all([rows("v_products", { is_active: true }, "name"), rows("v_packs", {}, "quantity", true, 2000), rows("price_lists", {}, "sort"), rows("v_product_costs", {}, "name", true, 2000)]);
+  const term = one(sp.q).toLowerCase(), on = packs.filter((k) => k.is_active), below = on.filter((k) => cost && ref(k) > 0 && Object.values(k.prices ?? {}).some((p) => Number(p) < ref(k))), review = on.filter((k) => k.price_review_needed), others = old.filter((o) => !packs.some((k) => k.item_id === o.id)), shown = products.filter((p) => p.name.toLowerCase().includes(term) && (!one(sp.below) || below.some((k) => k.product_id === p.id))), used = lists.filter((l) => l.key === "retail" || on.some((k) => k.prices?.[l.key]));
+  return <><PageHeader title="Prices" sub="One price for each pack size. It covers all the packs you have and all you make later." actions={<><Link href="/pricing/catalogue" className="btn btn-plain">Price list PDF</Link>{can(me, "costs.view", "costs.approve") && <Link href="/pricing/write-downs" className="btn btn-plain">Write-downs</Link>}</>} />
+    {below.length > 0 && <Notice tone="bad">Selling below cost: {below.map((k) => k.name).join(", ")}. {one(sp.below) ? <Link className="font-semibold underline" href="/pricing">Show all</Link> : <Link className="font-semibold underline" href="?below=1">Show only these</Link>}</Notice>}
+    {review.length > 0 && edit && <Notice>Costs went up for {review.map((k) => k.name).join(", ")}. Your prices have not changed. Check whether they still leave enough.</Notice>}
+    {products.length > 3 && <div className="card mb-5"><Filters search="Search products" /></div>}
+    <div className="space-y-5">{shown.map((p) => { const mine = on.filter((k) => k.product_id === p.id); return <Card key={p.id} flush title={<Link href={`/pricing/${p.id}`} className="hover:underline">{p.name}</Link>} action={<Link href={`/pricing/${p.id}`} className="link text-sm">{edit ? "Sizes and history" : "See more"}</Link>}>
+      {mine.length ? <ul className="divide-y border-t">{mine.map((k) => <li key={k.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3.5 sm:px-5"><div className="min-w-36"><span className="font-semibold">{qty(k.quantity, k.unit)}</span><span className="num block text-sm text-ink-2 max-sm:ml-3 max-sm:inline">{qty(k.available)} available{cost && ref(k) ? `, cost ${money(ref(k))}` : ""}</span></div>
+        <dl className="num grid w-full grid-cols-3 gap-x-4 gap-y-2 max-sm:text-sm sm:flex sm:w-auto sm:flex-1 sm:flex-wrap sm:gap-x-7">{used.map((l) => { const v = k.prices?.[l.key], d = Number(v) - ref(k); return <div key={l.id}><dt className="text-sm text-ink-2">{l.name}</dt><dd className="font-semibold">{v ? money(v) : "Not set"}{v && cost && ref(k) > 0 && <span className={`block text-xs font-medium ${d < 0 ? "text-bad" : "text-good"}`}>{d < 0 ? `Loses ${money(-d)}` : `${pct((d / Number(v)) * 100)} margin`}</span>}</dd></div>; })}</dl>{edit && <PriceButton pack={k} lists={lists} />}</li>)}</ul> : <p className="px-4 pb-4 text-sm text-ink-2 sm:px-5">No pack sizes yet.{edit && <> <Link className="link" href={`/pricing/${p.id}`}>Add one</Link></>}</p>}</Card>; })}
+      {!shown.length && <div className="card"><Empty title={products.length ? "Nothing matches" : "No products yet"}>{can(me, "production.setup") && !products.length && <Link href="/production/setup/new" className="btn btn-primary mt-3">Set up a product</Link>}</Empty></div>}
+      {others.length > 0 && !term && !one(sp.below) && <Card title="Other products" flush><p className="px-4 pb-3 text-sm text-ink-2 sm:px-5">Made with recipe batches or added by hand.</p><ul className="divide-y border-t">{others.map((o) => <li key={o.id}><Link href={`/costing/${o.id}`} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5 hover:bg-ground/70 sm:px-5"><span className="font-medium">{o.name} {o.price_review_needed && <Badge s="pending" label="Review price" />}</span><span className="num">{money(o.prices?.retail)}</span></Link></li>)}</ul></Card>}</div></>;
+}

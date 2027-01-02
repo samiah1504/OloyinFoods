@@ -58,3 +58,16 @@ function ReportDoc({ r, biz, from, to, at }: { r: Report; biz: string; from: str
   </Page></Document>;
 }
 export const reportDoc = (p: { r: Report; biz: string; from: string; to: string; at: string }) => renderToBuffer(<ReportDoc {...p} />);
+
+/** Shown to customers: names, sizes and prices only. Costs are never passed in. */
+export type Catalogue = { biz: Row; logo?: { data: Buffer; format: "png" | "jpg" }; on: string; note?: string; lists: { key: string; name: string }[]; products: { name: string; about?: string | null; image?: { data: Buffer; format: "png" | "jpg" }; sizes: { label: string; prices: Record<string, number> }[] }[] };
+function CatalogueDoc({ biz, logo, on, note, lists, products }: Catalogue) {
+  return <Document title={`${biz.name} price list, ${on}`} author={biz.name}><Page size="A4" style={s.page}><View style={s.bar} fixed />
+    <View style={[s.row, { alignItems: "center", marginBottom: 22, gap: 20 }]}><View style={{ flexDirection: "row", alignItems: "center", gap: 14, flex: 1 }}>{logo && <Image src={logo} style={{ maxHeight: 70, maxWidth: 120, objectFit: "contain" }} />}<View style={{ flex: 1 }}><Text style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.25 }}>{biz.name}</Text>{biz.tagline && <Text style={s.soft}>{biz.tagline}</Text>}</View></View><View style={{ alignItems: "flex-end" }}><Text style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.25, color: BEAN }}>Price list</Text><Text style={s.soft}>From {date(on)}</Text></View></View>
+    {products.map((p) => <View key={p.name} wrap={false} style={{ flexDirection: "row", gap: 16, paddingVertical: 13, borderTopWidth: 0.7, borderTopColor: LINE }}>{p.image && <Image src={p.image} style={{ width: 104, height: 104, objectFit: "cover", borderRadius: 6 }} />}<View style={{ flex: 1 }}><Text style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>{p.name}</Text>
+      <View style={[s.th, { paddingVertical: 4.5 }]}><Text style={{ flex: 1 }}>Size</Text>{lists.map((l) => <Text key={l.key} style={{ width: 96, textAlign: "right" }}>{l.name}</Text>)}</View>{p.sizes.map((z) => <View key={z.label} style={[s.tr, { paddingVertical: 4.5 }]}><Text style={{ flex: 1, fontWeight: 600 }}>{z.label}</Text>{lists.map((l) => <Text key={l.key} style={{ width: 96, textAlign: "right" }}>{z.prices[l.key] ? money(z.prices[l.key]) : "Ask us"}</Text>)}</View>)}</View></View>)}
+    <View wrap={false} style={{ marginTop: 20, padding: 12, borderRadius: 4, backgroundColor: "#f2f6f1" }}><Text style={{ fontWeight: 700 }}>To order</Text><Text>{lines([biz.phone, biz.email, biz.website].filter(Boolean).join("   "), [biz.address, biz.city, biz.state].filter(Boolean).join(", "), note)}</Text></View>
+    <Foot left={`${biz.name}, prices from ${date(on)}`} />
+  </Page></Document>;
+}
+export const catalogueDoc = (p: Catalogue) => renderToBuffer(<CatalogueDoc {...p} />);

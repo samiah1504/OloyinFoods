@@ -16,3 +16,8 @@ export async function productOptions(): Promise<Product[]> {
 /** Default store first, so forms open with the right one chosen. */
 export async function storeOptions() { return options((await rows("warehouses", { is_active: true }, "name")).sort((a, b) => Number(b.is_default) - Number(a.is_default))); }
 export async function customerOptions() { return (await rows("v_customers", { is_active: true }, "full_name", true, 10000)).map((c) => ({ value: c.id as string, label: c.full_name as string, hint: (c.phone ?? "") as string, category: c.category as string })); }
+/** What the factory forms need: staff with the bag they hold now, working machines and consumables. */
+export async function factoryOptions() {
+  const [people, open, machines, mats] = await Promise.all([rows("v_people", {}, "full_name"), rows("v_jobs", { status: "active" }, "started_on"), rows("v_assets", { status: "active" }, "name"), itemOptions((i) => i.item_type === "supply" || i.item_type === "raw_material")]);
+  return { open, mats, people: options(people, "full_name"), workers: people.map((p) => ({ value: p.id as string, label: p.full_name as string, busy: (open.find((j) => j.worker_id === p.id && j.one_bag)?.bag_ref ?? null) as string | null })), machines: options(machines, (a) => `${a.name} (${a.asset_no})`) };
+}

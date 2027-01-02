@@ -8,7 +8,7 @@ import { db } from "@/lib/supabase/server";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await requireMe(), supabase = await db();
   let approvals = 0;
-  if (can(me, "purchases.approve", "production.approve", "expenses.approve", "inventory.approve")) approvals = (await supabase.from("v_approvals").select("id", { count: "exact", head: true })).count ?? 0;
+  if (can(me, "purchases.approve", "production.approve", "expenses.approve", "inventory.approve", "costs.approve")) approvals = (await supabase.from("v_approvals").select("id", { count: "exact", head: true })).count ?? 0;
   after(async () => { await supabase.rpc("touch_seen"); });
   return <div className="lg:pl-60">
     <a href="#main" className="sr-only z-50 rounded bg-white px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>

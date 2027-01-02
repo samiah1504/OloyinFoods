@@ -42,7 +42,7 @@ const TONE: Record<string, string> = {};
 for (const s of ["approved", "received", "paid", "delivered", "active", "ok", "completed", "accepted", "converted", "good", "new_condition"]) TONE[s] = "bg-good-bg text-good";
 for (const s of ["rejected", "cancelled", "overdue", "out", "broken_down", "reversed", "expired", "faulty", "poor", "disposed", "inactive", "unpaid"]) TONE[s] = "bg-bad-bg text-bad";
 for (const s of ["pending", "clarification", "submitted", "low", "partially_paid", "part_paid", "partially_received", "partially_dispatched", "under_repair", "fair"]) TONE[s] = "bg-mango-100 text-mango-600";
-for (const s of ["sent", "confirmed", "processing", "ready", "dispatched", "in_progress", "new"]) TONE[s] = "bg-info-bg text-info";
+for (const s of ["sent", "confirmed", "processing", "ready", "dispatched", "in_progress", "new", "part_packed"]) TONE[s] = "bg-info-bg text-info";
 const LABEL: Record<string, string> = { pending: "Waiting for approval", submitted: "Waiting for approval", clarification: "Needs reply", out: "Out of stock", low: "Low stock", ok: "In stock", part_paid: "Part paid", partially_paid: "Part paid", partially_received: "Part received", partially_dispatched: "Part dispatched", ready: "Ready to dispatch", approved: "Approved" };
 export function Badge({ s, label }: { s: string | null | undefined; label?: string }) {
   if (!s || s === "none") return null;

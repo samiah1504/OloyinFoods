@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { MonthBars, MonthLine, RankBars } from "@/components/charts";
 import { RangePicker } from "@/components/filters";
+import { FactoryOverview } from "@/components/factory-overview";
 import { Position } from "@/components/money-card";
 import { AutoRefresh, InstallCard } from "@/components/pwa";
 import { Badge, Card, Empty, Stat, Stats } from "@/components/ui";
@@ -47,18 +48,20 @@ export default async function Dashboard({ searchParams }: { searchParams: Search
     </Stats>}
     {months.length > 0 && <div className="mb-6 grid gap-5 lg:grid-cols-2"><Card title="Sales and costs, last 6 months"><MonthBars data={months} series={[{ key: "sales", name: "Net sales" }, { key: "costs", name: "All costs" }]} /></Card><Card title="Money in and out, last 6 months"><MonthLine height={250} data={months} series={[{ key: "in", name: "Money in" }, { key: "out", name: "Money out" }]} /></Card></div>}
 
+    <FactoryOverview me={me} r={r} />
+
     <h2 className="mb-3 text-lg font-semibold">Stock right now</h2>
     <div className="mb-6 grid gap-5 lg:grid-cols-[1fr_1.1fr]"><div className="grid grid-cols-2 gap-3 self-start"><Stat label="Raw materials" value={money0(inv.raw_value)} sub={`${inv.raw_items} in stock`} href="/inventory/raw-materials" /><Stat label="Finished products" value={money0(inv.finished_value)} sub={`${inv.finished_items} in stock`} href="/inventory/finished-products" /><Stat label="Packaging" value={money0(inv.packaging_value)} sub={`${inv.packaging_items} in stock`} href="/inventory/packaging" /><Stat label="Reserved for orders" value={`${inv.reserved_items} products`} sub={`${inv.low} low, ${inv.out} out of stock`} /></div>
       <Card title="Needs restocking" flush>{inv.alerts.length ? <ul className="divide-y">{(inv.alerts as Row[]).map((a) => <li key={a.id}><Link href={`/inventory/items/${a.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-ground/70 sm:px-5"><span className="font-medium">{a.name}</span><span className="flex items-center gap-3"><span className="num text-ink-2">{qty(a.available, a.unit)} of {qty(a.reorder_level)}</span><Badge s={a.stock_status} /></span></Link></li>)}</ul> : <Empty title="Everything is above its reorder level" />}</Card></div>
 
-    <h2 className="mb-3 text-lg font-semibold">Production {r.label}</h2>
-    <Stats><Stat label="Batches completed" value={pr.batches} sub={`${pr.open_batches} still open`} href="/production" /><Stat label="Made" value={qty(pr.output_kg, "kg")} sub={`from ${qty(pr.input_kg, "kg")}`} /><Stat label="Yield" value={pct(pr.yield_pct)} sub={`${qty(pr.loss_kg, "kg")} lost, ${qty(pr.wastage_kg, "kg")} thrown away`} /><Stat label="Production cost" value={money0(pr.total_cost)} /></Stats>
+    {(Number(pr.batches) > 0 || Number(pr.open_batches) > 0) && <><h2 className="mb-3 text-lg font-semibold">Recipe batches {r.label}</h2>
+    <Stats><Stat label="Batches completed" value={pr.batches} sub={`${pr.open_batches} still open`} href="/production?tab=batches" /><Stat label="Made" value={qty(pr.output_kg, "kg")} sub={`from ${qty(pr.input_kg, "kg")}`} /><Stat label="Yield" value={pct(pr.yield_pct)} sub={`${qty(pr.loss_kg, "kg")} lost, ${qty(pr.wastage_kg, "kg")} thrown away`} /><Stat label="Production cost" value={money0(pr.total_cost)} /></Stats></>}
 
     <div className="mb-6 grid gap-5 lg:grid-cols-2">
       <Card title={`Best sellers ${r.label}`}>{s.by_product?.length ? <RankBars data={(s.by_product as Row[]).map((x) => ({ name: x.product, value: Number(x.revenue) }))} /> : <Empty title="No products dispatched in this period" />}</Card>
       <Card title={`Sales by customer type ${r.label}`}>{s.by_category?.length ? <RankBars data={(s.by_category as Row[]).map((x) => ({ name: words(x.category), value: Number(x.revenue) }))} /> : <Empty title="No sales in this period" />}</Card>
       {d.expenses && <Card title={`Where expenses went ${r.label}`}>{d.expenses.by_category.length ? <RankBars data={(d.expenses.by_category as Row[]).map((x) => ({ name: x.category, value: Number(x.amount) }))} /> : <Empty title="No approved expenses in this period" />}</Card>}
-      {pr.by_product && <Card title={`Produced ${r.label}`}>{pr.by_product.length ? <ul className="divide-y">{(pr.by_product as Row[]).map((x) => <li key={x.product} className="flex justify-between gap-3 py-2.5 text-sm first:pt-0"><span><span className="block font-medium">{x.product}</span><span className="num text-ink-2">{money(x.unit_cost)} per {x.unit}</span></span><span className="num font-medium">{qty(x.quantity, x.unit)}</span></li>)}</ul> : <Empty title="Nothing produced in this period" />}</Card>}
+      {pr.by_product?.length > 0 && <Card title={`Produced ${r.label}`}>{pr.by_product.length ? <ul className="divide-y">{(pr.by_product as Row[]).map((x) => <li key={x.product} className="flex justify-between gap-3 py-2.5 text-sm first:pt-0"><span><span className="block font-medium">{x.product}</span><span className="num text-ink-2">{money(x.unit_cost)} per {x.unit}</span></span><span className="num font-medium">{qty(x.quantity, x.unit)}</span></li>)}</ul> : <Empty title="Nothing produced in this period" />}</Card>}
     </div>
 
     <h2 className="mb-3 text-lg font-semibold">Latest activity</h2>

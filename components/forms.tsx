@@ -59,9 +59,10 @@ export type Values = Record<string, string | boolean>;
 export type FormProps = {
   action: ActionName; fields: FieldDef[]; fixed?: Record<string, unknown>; submit: string; success?: string; danger?: boolean;
   /** go here afterwards; {id} is replaced with the new record */ to?: string; /** nest the fields under "data" for master records */ nest?: boolean; label?: string;
+  /** wording of the button that goes ahead after a warning */ confirmLabel?: string;
 };
 
-export function ActionForm({ action, fields, fixed = {}, submit, success, danger, to, nest, label, onDone, onCancel, check, after }: FormProps & { onDone?: () => void; onCancel?: () => void; check?: (v: Values) => string | null; after?: (saved: Record<string, unknown>, v: Values) => Promise<void> }) {
+export function ActionForm({ action, fields, fixed = {}, submit, success, danger, to, nest, label, confirmLabel, onDone, onCancel, check, after }: FormProps & { onDone?: () => void; onCancel?: () => void; check?: (v: Values) => string | null; after?: (saved: Record<string, unknown>, v: Values) => Promise<void> }) {
   const initial = () => Object.fromEntries(fields.map((f) => [f.name, f.type === "check" ? Boolean(f.value) : f.value === null || f.value === undefined ? "" : String(f.value)])) as Record<string, string | boolean>;
   const [v, setV] = useState(initial), [files, setFiles] = useState<File[]>([]);
   const { run, busy, error: failed } = useAction(action), router = useRouter(), [wrong, setWrong] = useState<string | null>(null), error = wrong ? { message: wrong, code: "" } : failed;
@@ -86,7 +87,7 @@ export function ActionForm({ action, fields, fixed = {}, submit, success, danger
     })}
     <div className="space-y-3 sm:col-span-2">
       <ErrorText>{error?.message}</ErrorText>
-      {error?.code === "duplicate" && <button type="button" className="btn btn-plain" onClick={() => go({ confirm_duplicate: true })}>It is a different one, submit anyway</button>}
+      {error?.code === "duplicate" && <button type="button" className="btn btn-plain" onClick={() => go({ confirm_duplicate: true })}>{confirmLabel ?? "It is a different one, submit anyway"}</button>}
       <div className="flex flex-wrap gap-2"><Submit busy={busy} className={danger ? "btn-danger" : "btn-primary"}>{submit}</Submit>{onCancel && <button type="button" className="btn btn-quiet" onClick={onCancel}>Close</button>}</div>
     </div>
   </form>;

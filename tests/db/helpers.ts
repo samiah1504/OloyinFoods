@@ -88,7 +88,7 @@ export async function checkBooks(b: Biz) {
   const bal = await o.rows("inventory_balances"), mov = await o.rows("inventory_movements"), stock = await o.rows("v_stock");
   expect(sum(bal, (x) => x.value), "balances = movements (value)").toBe(sum(mov, (x) => x.value));
   expect(sum(bal, (x) => x.quantity), "balances = movements (qty)").toBeCloseTo(sum(mov, (x) => x.quantity), 2);
-  for (const [t, c] of [["raw_material", "1200"], ["packaging", "1210"], ["finished_good", "1220"], ["supply", "1240"]])
+  for (const [t, c] of [["raw_material", "1200"], ["packaging", "1210"], ["finished_good", "1220"], ["processed", "1225"], ["supply", "1240"]])
     expect(sum(stock.filter((s) => s.item_type === t), (x) => x.value), `stock ledger ${t}`).toBeCloseTo(acc[c], 2);
   const inv = (await o.rows("invoices")).filter((i) => ["sent", "partially_paid", "paid"].includes(i.status));
   expect(sum(inv, (i) => i.total_amount - i.credited_amount - i.amount_paid), "receivables = open invoices").toBeCloseTo(acc["1100"], 2);
@@ -96,7 +96,13 @@ export async function checkBooks(b: Biz) {
   expect(sum((await o.rows("customer_payments")).filter((p) => !p.voided_at), (p) => p.unallocated_amount), "customer credit").toBeCloseTo(acc["2100"], 2);
   expect(sum((await o.rows("expenses")).filter((e) => e.status === "approved" && e.treatment !== "purchase"), (e) => e.amount - e.amount_paid), "expenses payable").toBeCloseTo(acc["2300"], 2);
   const open = (await o.rows("production_batches")).filter((x) => ["in_progress", "submitted"].includes(x.status)).map((x) => x.id);
-  expect(sum((await o.rows("production_inputs")).filter((i) => open.includes(i.batch_id)), (i) => i.total_cost), "work in progress").toBeCloseTo(acc["1230"], 2);
+  const jobs = (await o.rows("production_jobs")).filter((x) => ["active", "submitted"].includes(x.status));
+  expect(sum((await o.rows("production_inputs")).filter((i) => open.includes(i.batch_id)), (i) => i.total_cost) + sum(jobs, (x) => x.input_cost + x.extra_cost - x.stocked_cost), "work in progress").toBeCloseTo(acc["1230"], 2);
+  // every lot of every bag and packing session is worth what the records say went into it
+  for (const s of (await o.rows("packing_sessions")).filter((x) => x.status === "completed")) {
+    const src = sum((await o.rows("packing_sources", { session_id: s.id })), (x) => x.cost);
+    expect(Number(s.material_cost) + Number(s.wastage_cost) + Number(s.leftover_cost) + Number(s.old_packaging_cost), `packing ${s.session_no}`).toBeCloseTo(src, 2);
+  }
   const r = await o.report("balance");
   expect(Number(r.assets)).toBeCloseTo(Number(r.liabilities) + Number(r.equity) + Number(r.retained_profit), 2);
   return acc;

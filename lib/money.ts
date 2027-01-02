@@ -2,7 +2,7 @@ import type { Row } from "./types";
 
 export type Bridge = { steps: { label: string; amount: number }[]; before: number; equipment: number; after: number; wear: number; opening: number; closing: number; /** what is held at the end, and its change over the period */ stock: Held; gear: Held };
 type Held = { value: number; change: number };
-const STOCK = ["1200", "1210", "1220", "1230", "1240"], GEAR = ["1500", "1590"];
+const STOCK = ["1200", "1210", "1220", "1225", "1230", "1240"], GEAR = ["1500", "1590"];
 const r2 = (n: number) => Math.round(n * 100) / 100 + 0; // + 0 turns -0 into 0
 
 /**

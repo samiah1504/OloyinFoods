@@ -11,10 +11,10 @@ function useParams2() {
 export function Filters({ search, selects = [], dates }: { search?: string; selects?: { name: string; label: string; options: Option[] }[]; dates?: boolean }) {
   const { sp, set } = useParams2(), [q, setQ] = useState(sp.get("q") ?? ""), t = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(t.current), []);
-  return <div className="flex flex-wrap gap-2 p-4 sm:px-5">
-    {search && <div className="relative min-w-48 flex-1"><Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-2" aria-hidden /><input type="search" aria-label={search} placeholder={search} className="input pl-9" value={q} onChange={(e) => { const v = e.target.value; setQ(v); clearTimeout(t.current); t.current = setTimeout(() => set({ q: v }), 350); }} /></div>}
-    {selects.map((s) => <select key={s.name} aria-label={s.label} className="input w-auto max-w-full" value={sp.get(s.name) ?? ""} onChange={(e) => set({ [s.name]: e.target.value })}><option value="">{s.label}: all</option>{s.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>)}
-    {dates && <><input type="date" aria-label="From date" title="From date" className="input w-auto min-w-0 flex-1 px-2 sm:flex-none" value={sp.get("from") ?? ""} onChange={(e) => set({ from: e.target.value })} /><input type="date" aria-label="To date" title="To date" className="input w-auto min-w-0 flex-1 px-2 sm:flex-none" value={sp.get("to") ?? ""} onChange={(e) => set({ to: e.target.value })} /></>}
+  return <div className="grid grid-cols-2 gap-2 p-4 sm:flex sm:flex-wrap sm:px-5">
+    {search && <div className="relative col-span-2 min-w-48 flex-1"><Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-2" aria-hidden /><input type="search" aria-label={search} placeholder={search} className="input pl-9" value={q} onChange={(e) => { const v = e.target.value; setQ(v); clearTimeout(t.current); t.current = setTimeout(() => set({ q: v }), 350); }} /></div>}
+    {selects.map((s) => <select key={s.name} aria-label={s.label} className="input w-full min-w-0 sm:w-auto sm:max-w-full" value={sp.get(s.name) ?? ""} onChange={(e) => set({ [s.name]: e.target.value })}><option value="">{s.label}: all</option>{s.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>)}
+    {dates && <><input type="date" aria-label="From date" title="From date" className="input w-full min-w-0 px-2 sm:w-auto" value={sp.get("from") ?? ""} onChange={(e) => set({ from: e.target.value })} /><input type="date" aria-label="To date" title="To date" className="input w-full min-w-0 px-2 sm:w-auto" value={sp.get("to") ?? ""} onChange={(e) => set({ to: e.target.value })} /></>}
   </div>;
 }
 export function RangePicker({ current, from, to }: { current: string; from: string; to: string }) {

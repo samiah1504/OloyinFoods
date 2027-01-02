@@ -21,15 +21,22 @@ Browser ──reads──> Supabase (row level security, views that hide costs)
 | `…400_commercial` | Pricing, orders, dispatch, invoices, payments, returns, quotations |
 | `…500_reports` | Dashboard, reports, settings, staff, daily job |
 | `…600_access` | Permissions, row level security, views, file storage rules, grants |
+| `20270102000100_factory` | Process types, products and stages, bags (`production_jobs`), processed stock, containers, packing and repacking |
+| `20270102000200_pricing` | Pack sizes, prices below cost, standard costs, write-downs, tracing, factory views and reports |
+
+The two 2027 files extend a live database. They add tables and columns, and change a few older functions in place with a temporary helper that stops if the text it expects is missing. They do not edit existing records.
 
 ## Two ledgers
 
 `inventory_movements` and `financial_transactions` / `financial_entries` are append-only, enforced by triggers that also stop the service key. Balances are derived from them. Corrections are reversing entries.
 
 - Raw materials and packaging: moving average cost per store.
-- Finished goods: actual cost per production lot; the earliest expiry leaves first.
+- Processed stock (`item_type = processed`, account 1225): one lot per bag, at the bag's own cost. Daily output is valued at the input cost shared over what is expected, and corrected to the true cost when the bag is finished (`cost_adjustment`).
+- Finished goods: actual cost per production lot; the earliest expiry leaves first. Packs carry the cost of the bulk they came from plus packaging.
+- Stages are rows, not code: `product_stages` links a product to `process_types`, whose `fields` add extra boxes to forms.
 - Batch cost = materials + packaging, shared between outputs by weight produced or by chosen percentages. Rounding differences go to the last output.
 - Wages and fuel are ordinary expenses (Salaries, Fuel), chosen so that they are counted once. The database can still charge them to a batch (`batch_expense_add`); the screens no longer offer it, but keep showing it on batches that have it, and offer the matching expense category while account 2200 is not settled.
+- Three costs are kept apart: actual (lots), standard (`standard_costs`, approved by a person, used for pricing only) and price (`product_prices`). Fixed salaries are never in any of them.
 - Historic batch costs and prices are rows of their own and are never updated. A new price ends the old one.
 
 ### When money is recognised
@@ -38,6 +45,9 @@ Browser ──reads──> Supabase (row level security, views that hide costs)
 |---|---|
 | Goods received | Stock / Supplier payable |
 | Materials issued, batch approved | Work in progress, then Finished goods |
+| Bag given out / daily output / finished | Work in progress, then Processed stock |
+| Packing confirmed | Processed stock and Packaging, then Finished goods |
+| Write-down approved | Stock write-downs (5300) / Stock |
 | Batch labour and fuel | Work in progress / Batch costs payable |
 | Invoice issued before dispatch | Customers owe / Goods owed to customers |
 | Dispatch | Sale and cost of goods sold, together |
@@ -65,7 +75,7 @@ Tables with `business_id` are isolated per business. The app is used by one busi
 
 ## Offline
 
-`public/sw.js` caches the app shell and never business data. Short lists (names, no costs or balances) and unsent entries are in IndexedDB, tied to the user. Only the four actions in `OFFLINE_ACTIONS` can wait on a phone.
+`public/sw.js` caches the app shell and never business data. Short lists (names, no costs or balances) and unsent entries are in IndexedDB, tied to the user. Only the five actions in `OFFLINE_ACTIONS` can wait on a phone.
 
 ## Reports
 

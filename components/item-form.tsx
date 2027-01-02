@@ -35,7 +35,7 @@ export function ItemButton({ type, one, fields, today, item, lists, stores }: Pr
   const after = async (saved: Record<string, unknown>, v: Values) => {
     const id = String(item?.id ?? saved.id), missed: string[] = []; let waiting = false;
     const step = async (what: string, action: ActionName, payload: Record<string, unknown>) => {
-      try { const r = await send(action, payload, crypto.randomUUID()); if (!r.ok) missed.push(`${what}: ${r.error}`); else if (r.data.status === "pending") waiting = true; } catch { missed.push(`${what}: no internet`); }
+      try { const r = await send(action, payload, crypto.randomUUID()); if (!r.ok) missed.push(`${what}: ${r.error}${r.code === "duplicate" ? " It was not changed. To sell below cost, change it under Prices." : ""}`); else if (r.data.status === "pending") waiting = true; } catch { missed.push(`${what}: no internet`); }
     };
     for (const l of lists) { const p = num(v, `price_${l.id}`); if (p !== null && p !== Number(l.price ?? 0)) await step(`${l.name} price`, "price_save", { item_id: id, price_list_id: l.id, method: "manual", price: p, components: item?.unit_cost ? [{ name: "Unit cost", amount: Number(item.unit_cost) }] : [] }); }
     if (num(v, "open_qty")) await step("Stock", "adjustment_create", { item_id: id, kind: "opening", quantity: num(v, "open_qty"), unit_cost: num(v, "open_cost"), warehouse_id: v.open_store || stores![0].value, adjustment_date: today, reason: "Opening stock" });

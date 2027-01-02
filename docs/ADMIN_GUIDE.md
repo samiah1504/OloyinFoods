@@ -12,9 +12,10 @@ Do these in order. Everything is under **Settings** and the module pages.
 6. **Opening stock.** Type the quantity you have and its price while adding the item. For an item already added with no stock yet, use Edit, or choose Record a stock change > Opening stock, with quantity and cost per unit.
 7. **Equipment.** Add machines you already own, choosing "We already owned it", with any value already lost to wear.
 8. **Accounts.** Record owner's money in, matching what is in each bank and cash account today.
-9. **Production > Recipes.** What one unit of each product uses. New batches fill themselves in from this.
-10. **Selling prices.** Type them while adding the product, or later with Edit. Costs & prices can work out a price from the cost.
-11. **Staff.** Add people, give each a login and a role.
+9. **Production > Products and stages.** Add what you make: what it is made from, and the steps before packing. Picked beans has one step, Picking. Palm oil has none.
+10. **Prices.** Open a product and add only the pack sizes you sell, with the bag and label each one uses. Then set a price.
+11. **Production > Recipe batches > Recipes.** Only for products that mix several materials in one go.
+12. **Staff.** Add people, give each a login and a role.
 
 Unpaid invoices and supplier debts from before you started cannot be imported as a list. Keep them outside the app until they are settled, or ask your accountant how to record them as one opening entry.
 
@@ -24,11 +25,11 @@ Unpaid invoices and supplier debts from before you started cannot be imported as
 |---|---|
 | Owner | Everything. Cannot be restricted |
 | General Manager | Runs operations and approvals. No financial reports or accounts |
-| Factory Manager | Production, stock, equipment, approvals for both |
+| Factory Manager | Products and stages, production, packing, stock, equipment, approvals for production and stock |
 | Procurement Officer | Suppliers, purchases and receiving |
 | Storekeeper | Stock, receiving, dispatch. Never sees costs |
-| Production Supervisor | Creates batches and submits production reports |
-| Production Staff | Sees batches, submits expenses |
+| Production Supervisor | Gives out bags, records output and packing, sees production reports |
+| Production Staff | Sees and records output on their own bag only, submits expenses. Never sees costs |
 | Sales Officer | Customers, orders, quotations, invoices, payments |
 | Accountant | Expenses, payments, accounts, financial reports |
 | Logistics Officer | Dispatch and delivery |
@@ -38,7 +39,9 @@ Change a role under Staff > Roles and access, or give one person an exception on
 ## How the work flows
 
 - **Buying:** Record purchase > approve > Receive delivery > Pay supplier. Stock rises only when goods are received. Transport is shared into the cost of each item.
-- **Making:** New batch > Issue materials > Submit production report > approve. Approval adds finished stock at its true cost.
+- **Working on a bag:** Production > Give out a bag > Record output each day > Finish. The material leaves the store when the bag is given out. Each day's output enters processed stock at once.
+- **Packing:** Packing > Pack stock. Type how many of each size. What is left stays in bulk, and you can pack more another day. Repack opens packs to make other sizes.
+- **Recipe batches:** New batch > Issue materials > Submit production report > approve. Approval adds finished stock at its true cost.
 - **Selling:** Order > Confirm (reserves stock) > Dispatch (stock leaves, sale is counted) > Invoice > Receive payment. A quotation can be turned into an invoice in one step.
 - **Spending:** Staff submit an expense with a photo of the receipt > you approve, reject or ask a question > it is paid.
 
@@ -48,11 +51,25 @@ Change a role under Staff > Roles and access, or give one person an exception on
 - **Fuel:** Expenses > Fuel.
 - **Packaging, beans, yam and other materials:** Purchases, never Expenses.
 
-Product cost is materials and packaging only, so nothing is counted twice. Leave room for wages and fuel when you set prices, and check Profit and loss every month.
+A direct cost of one bag, such as a grinding fee, can be added on that bag with **Add a cost**. Use it instead of Expenses, or the cost is counted twice.
+
+Product cost is materials, packaging and such direct costs, so nothing is counted twice. Leave room for wages and fuel when you set prices, and check Profit and loss every month.
 
 If an older batch had wages or fuel added to it, **Accounts** shows an amount still to settle. If those wages were entered under Salaries or Fuel, use **Clear the difference** there.
 
+### Costs and prices are separate
+
+- **Product costs** shows what one kilogram or litre really cost: total cost divided by total output, over the period you choose. Approve a figure and prices are worked out from it until you approve another. Nothing changes by itself.
+- **Prices** holds one price for each pack size. A new price covers every pack you have and every pack you make later, in all stores. Old orders and invoices keep the price they had.
+- **Markup** is a percentage added to the cost. **Margin** is the share of the price that is profit.
+- **Selling below cost** is allowed. The app shows the loss, asks for a reason and a yes, and keeps both in the price history. The cost of the stock does not change, so the loss shows in profit when the packs are sold.
+- **Write-downs** (under Prices) record a fall in the value of stock before it is sold. They need approval. Ask your accountant first.
+- "Other costs" on a pack size help you set the price only. They do not change what the stock is worth and are not recorded as money spent.
+- **Price list PDF** makes a list for customers with today's prices. It never shows costs. Add a picture of a product under Products and stages.
+
 ### Correcting mistakes
+
+A wrong day's output can be crossed out while the bag is open. A wrong packing can be reversed while the packs are still in the store.
 
 Nothing financial can be deleted. Use **Reverse**, **Void**, **Cancel** or **Record return**. Both the mistake and the correction stay in the records.
 
@@ -69,7 +86,7 @@ The top of the **Dashboard** shows available cash, net profit, inventory value a
 
 ## Working without internet
 
-With the app installed and opened once online, staff can still submit an expense, report damaged stock, start a batch and take an order. Entries wait on that phone and are sent once when the connection returns. Approvals, payments, invoices and dispatch need internet, because two people acting on old information could spend the same money or stock twice.
+With the app installed and opened once online, staff can still submit an expense, report damaged stock, start a batch, record a bag's output and take an order. Entries wait on that phone and are sent once when the connection returns. Approvals, payments, invoices and dispatch need internet, because two people acting on old information could spend the same money or stock twice.
 
 If an entry cannot be saved (for example, the stock has gone), it stays in **Offline entries** with the reason. Signing out keeps unsent work on the phone for that person only.
 
